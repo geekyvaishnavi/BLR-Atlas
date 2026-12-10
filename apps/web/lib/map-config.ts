@@ -1,0 +1,19 @@
+import type { LngLatLike } from "maplibre-gl";
+
+/** Central Bengaluru, roughly around MG Road. [lng, lat] order, as MapLibre expects. */
+export const BENGALURU_CENTER: LngLatLike = [77.5946, 12.9716];
+export const DEFAULT_ZOOM = 11;
+export const MIN_ZOOM = 9;
+
+/** Free, keyless vector basemap (OpenFreeMap "Liberty" style). */
+export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+
+/** Served from public/ by scripts/copy-maplibre-worker.mjs. */
+export const MAPLIBRE_WORKER_URL = "/maplibre/maplibre-gl-worker.mjs";
+
+/**
+ * The tiles already credit OpenFreeMap and OpenMapTiles. We add the explicit
+ * OSM notice: the data is ODbL and the credit must stay visible next to the map.
+ */
+export const MAP_ATTRIBUTION =
+  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';

@@ -1,0 +1,19 @@
+"use client";
+
+import dynamic from "next/dynamic";
+
+/**
+ * maplibre-gl needs WebGL and `window`, so it can't render on the server.
+ * `ssr: false` leaves it out of the server render and splits its ~1 MB of
+ * code into a separate chunk; the placeholder shows until it loads.
+ */
+const MapViewLoader = dynamic(() => import("./MapView"), {
+  ssr: false,
+  loading: () => (
+    <div className="absolute inset-0 flex items-center justify-center bg-zinc-100">
+      <span className="text-sm text-zinc-500">Loading map…</span>
+    </div>
+  ),
+});
+
+export default MapViewLoader;
