@@ -4,7 +4,12 @@ version = "0.1.0"
 description = "Read-only API for BLR Atlas"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.14",
     "fastapi>=0.115",
+    "geoalchemy2>=0.16",
+    "psycopg[binary]>=3.2",
+    "python-dotenv>=1.0",
+    "sqlalchemy>=2.0",
     "uvicorn[standard]>=0.32",
 ]
 

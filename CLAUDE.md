@@ -15,10 +15,11 @@
 
 ## Commands
 - Web checks: `cd apps/web && npm run lint && npm run typecheck`
-- API checks: `cd apps/api && uv run ruff check . && uv run pytest`
+- API checks: `cd apps/api && uv run ruff check . ../../db/migrations && uv run pytest`
 - Run web: `cd apps/web && npm run dev` (http://localhost:3000)
 - Run API: `cd apps/api && uv run uvicorn app.main:app --reload --port 8000`
-- DB: `docker compose up -d db` (Docker Desktop must be running); migrations: `alembic upgrade head` (from Phase 2)
+- DB: `docker compose up -d db` (Docker Desktop must be running). Host port is 5433, not 5432.
+- Migrations: `cd apps/api && uv run alembic upgrade head`; after changing models, `uv run alembic check` must report no changes.
 - Python is managed with uv; never use bare pip.
 
 ## Data rules

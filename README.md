@@ -20,7 +20,7 @@ docker-compose.yml   Local PostgreSQL + PostGIS
 
 ```bash
 cp .env.example .env
-docker compose up -d db          # PostgreSQL + PostGIS on localhost:5432
+docker compose up -d db          # PostgreSQL + PostGIS on localhost:5433 (5432 is often taken by a local Postgres)
 cd apps/web && npm install
 cd ../api && uv sync
 ```
@@ -42,7 +42,7 @@ cd apps/api && uv run uvicorn app.main:app --reload --port 8000
 cd apps/web && npm run lint && npm run typecheck
 
 # API
-cd apps/api && uv run ruff check . && uv run pytest
+cd apps/api && uv run ruff check . ../../db/migrations && uv run pytest
 ```
 
 ## Database
@@ -52,7 +52,15 @@ docker compose up -d db      # start
 docker compose ps            # health status
 docker compose down          # stop (data kept in the pgdata volume)
 docker compose down -v       # stop and delete all data
+
+# Migrations (Alembic; scripts live in db/migrations, config in apps/api/alembic.ini)
+cd apps/api
+uv run alembic upgrade head  # apply all migrations
+uv run alembic current       # show the applied revision
+uv run alembic check         # models and migrations must agree
 ```
+
+The database listens on **localhost:5433** so it doesn't clash with a locally installed Postgres on 5432.
 
 ## Data attribution
 

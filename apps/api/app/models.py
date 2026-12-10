@@ -1,0 +1,203 @@
+"""SQLAlchemy models for PRODUCT.md §8.
+
+The schema itself is owned by the Alembic migrations in db/migrations; these
+models mirror it. Change both together.
+"""
+
+from datetime import datetime
+
+from geoalchemy2 import Geography, WKBElement
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Computed,
+    DateTime,
+    Double,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from app.geo import BENGALURU_BBOX
+
+# Must match apps/web/lib/categories.ts.
+CATEGORY_IDS = (
+    "cafe",
+    "restaurant",
+    "park",
+    "bookstore",
+    "library",
+    "attraction",
+    "shopping",
+    "museum",
+    "entertainment",
+    "sports",
+)
+
+IMPORT_STATUSES = ("running", "succeeded", "failed")
+
+# Predictable constraint/index names, so migrations can refer to them.
+NAMING_CONVENTION = {
+    "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
+def _in_list(column: str, values: tuple[str, ...]) -> str:
+    return f"{column} IN ({', '.join(repr(v) for v in values)})"
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class Place(Base):
+    __tablename__ = "places"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    # Where the record came from, e.g. source="osm", source_id="node/123".
+    source: Mapped[str] = mapped_column(Text)
+    source_id: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str] = mapped_column(Text)
+    licence: Mapped[str] = mapped_column(Text)  # e.g. "ODbL-1.0"
+    attribution: Mapped[str] = mapped_column(Text)  # e.g. "© OpenStreetMap contributors"
+
+    name: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(Text)
+    subcategory: Mapped[str | None] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+    address: Mapped[str | None] = mapped_column(Text)
+    locality: Mapped[str | None] = mapped_column(Text)
+
+    latitude: Mapped[float] = mapped_column(Double)
+    longitude: Mapped[float] = mapped_column(Double)
+    # Derived from latitude/longitude by Postgres, so the two can never disagree.
+    location_geometry: Mapped[WKBElement] = mapped_column(
+        Geography("POINT", srid=4326, spatial_index=False),
+        Computed(
+            "(ST_SetSRID(ST_MakePoint(longitude, latitude), 4326))::geography",
+            persisted=True,
+        ),
+    )
+
+    website: Mapped[str | None] = mapped_column(Text)
+    phone: Mapped[str | None] = mapped_column(Text)
+    opening_hours: Mapped[str | None] = mapped_column(Text)  # raw OSM opening_hours syntax
+
+    # When our copy was last refreshed from the source (set by ingestion).
+    last_updated: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    amenities: Mapped[list["PlaceAmenity"]] = relationship(
+        back_populates="place", cascade="all, delete-orphan", passive_deletes=True
+    )
+    images: Mapped[list["PlaceImage"]] = relationship(
+        back_populates="place", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+    __table_args__ = (
+        UniqueConstraint("source", "source_id"),
+        CheckConstraint(_in_list("category", CATEGORY_IDS), name="category_known"),
+        CheckConstraint(
+            f"latitude BETWEEN {BENGALURU_BBOX.south} AND {BENGALURU_BBOX.north}"
+            f" AND longitude BETWEEN {BENGALURU_BBOX.west} AND {BENGALURU_BBOX.east}",
+            name="within_bengaluru",
+        ),
+        Index("ix_places_location_geometry", "location_geometry", postgresql_using="gist"),
+        Index("ix_places_category", "category"),
+        Index(
+            "ix_places_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_places_locality_trgm",
+            "locality",
+            postgresql_using="gin",
+            postgresql_ops={"locality": "gin_trgm_ops"},
+        ),
+    )
+
+
+class PlaceAmenity(Base):
+    __tablename__ = "place_amenities"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"))
+    amenity: Mapped[str] = mapped_column(Text)  # e.g. "outdoor_seating", "cuisine"
+    value: Mapped[str] = mapped_column(Text)  # source value as-is, e.g. "yes", "south_indian"
+    source: Mapped[str] = mapped_column(Text)
+    # True only when the source itself states the fact (PRODUCT.md §5.4: Wi-Fi
+    # "only when verified or sourced"). Never set from inference.
+    verified: Mapped[bool] = mapped_column(Boolean, server_default="false")
+
+    place: Mapped[Place] = relationship(back_populates="amenities")
+
+    __table_args__ = (
+        # Also serves as the index for place_id lookups (leading column).
+        UniqueConstraint("place_id", "amenity", "source"),
+        Index("ix_place_amenities_amenity_value", "amenity", "value"),
+    )
+
+
+class PlaceImage(Base):
+    __tablename__ = "place_images"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"))
+    image_url: Mapped[str] = mapped_column(Text)
+    attribution: Mapped[str] = mapped_column(Text)
+    licence: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
+
+    place: Mapped[Place] = relationship(back_populates="images")
+
+    __table_args__ = (UniqueConstraint("place_id", "image_url"),)
+
+
+class Locality(Base):
+    __tablename__ = "localities"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    slug: Mapped[str] = mapped_column(Text, unique=True)
+    # Nullable until Phase 9 decides where boundaries come from.
+    boundary_geometry: Mapped[WKBElement | None] = mapped_column(
+        Geography("MULTIPOLYGON", srid=4326, spatial_index=False)
+    )
+    source: Mapped[str] = mapped_column(Text)
+
+    __table_args__ = (
+        Index("ix_localities_boundary_geometry", "boundary_geometry", postgresql_using="gist"),
+    )
+
+
+class DataImport(Base):
+    __tablename__ = "data_imports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source: Mapped[str] = mapped_column(Text)
+    imported_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    records_processed: Mapped[int] = mapped_column(Integer, server_default="0")
+    records_added: Mapped[int] = mapped_column(Integer, server_default="0")
+    records_updated: Mapped[int] = mapped_column(Integer, server_default="0")
+    status: Mapped[str] = mapped_column(Text, server_default="running")
+    error: Mapped[str | None] = mapped_column(Text)
+
+    __table_args__ = (
+        CheckConstraint(_in_list("status", IMPORT_STATUSES), name="status_known"),
+        Index("ix_data_imports_source_imported_at", "source", "imported_at"),
+    )
