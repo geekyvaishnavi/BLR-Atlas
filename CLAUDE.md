@@ -12,3 +12,19 @@
 - Don't modify unrelated functionality.
 - Run lint and typecheck after implementation.
 - Build incrementally and explain important decisions.
+
+## Commands
+- Web checks: `cd apps/web && npm run lint && npm run typecheck`
+- API checks: `cd apps/api && uv run ruff check . && uv run pytest`
+- Run web: `cd apps/web && npm run dev` (http://localhost:3000)
+- Run API: `cd apps/api && uv run uvicorn app.main:app --reload --port 8000`
+- DB: `docker compose up -d db` (Docker Desktop must be running); migrations: `alembic upgrade head` (from Phase 2)
+- Python is managed with uv; never use bare pip.
+
+## Data rules
+- Fixtures must be real extracts from source data, never hand-written places.
+- Missing fields stay null; UI hides them. Never show "N/A" or guessed values.
+- Every place keeps source, source_id, source_url, licence, attribution.
+
+## Scope
+- Work only on the phase/task requested. Don't implement PRODUCT.md §11 features.

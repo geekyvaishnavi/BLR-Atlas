@@ -3,3 +3,7 @@ node_modules/
 .env
 __pycache__/
 .next/
+.DS_Store
+*.tsbuildinfo
+.pytest_cache/
+.ruff_cache/

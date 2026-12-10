@@ -1,0 +1,59 @@
+# BLR Atlas
+
+Discover Bengaluru, one place at a time. See [PRODUCT.md](PRODUCT.md) for the product spec and [plan.md](plan.md) for the build plan.
+
+## Layout
+
+```
+apps/web   Next.js (App Router) + TypeScript + Tailwind
+apps/api   FastAPI (read-only API), managed with uv
+docker-compose.yml   Local PostgreSQL + PostGIS
+```
+
+## Prerequisites
+
+- Node.js 20+ and npm
+- [uv](https://docs.astral.sh/uv/) (installs the right Python for you)
+- Docker
+
+## Setup
+
+```bash
+cp .env.example .env
+docker compose up -d db          # PostgreSQL + PostGIS on localhost:5432
+cd apps/web && npm install
+cd ../api && uv sync
+```
+
+## Run
+
+```bash
+# Web: http://localhost:3000
+cd apps/web && npm run dev
+
+# API: http://localhost:8000/health  (docs at /docs)
+cd apps/api && uv run uvicorn app.main:app --reload --port 8000
+```
+
+## Checks
+
+```bash
+# Web
+cd apps/web && npm run lint && npm run typecheck
+
+# API
+cd apps/api && uv run ruff check . && uv run pytest
+```
+
+## Database
+
+```bash
+docker compose up -d db      # start
+docker compose ps            # health status
+docker compose down          # stop (data kept in the pgdata volume)
+docker compose down -v       # stop and delete all data
+```
+
+## Data attribution
+
+Map data © OpenStreetMap contributors, available under the Open Database License (ODbL).
