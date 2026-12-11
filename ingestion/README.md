@@ -218,3 +218,27 @@ uv run --project ingestion python -m ingestion.tools.extract_fixtures
 - `ingestion/fixtures/osm_elements.json`: 25 real elements chosen for the cases
   they cover (listed in `tools/extract_fixtures.py`). © OpenStreetMap
   contributors, ODbL.
+
+## 10. Load (Phase 3d)
+
+```bash
+docker compose up -d db                                  # database must be running
+cd apps/api && uv run alembic upgrade head && cd ../..   # schema up to date
+uv run --project ingestion python -m ingestion.load osm  # transform latest run + load
+```
+
+- Upserts on `(source, source_id)` inside one transaction; a second run with
+  the same data adds 0 rows and changes 0. Each run writes a `data_imports`
+  row (`running` → `succeeded`/`failed`, with counts or the error).
+- `updated` counts places whose content changed; `last_updated` is set to the
+  import time for every place in the run (when we last checked it against OSM).
+- `locality` is never written by the loader (Phase 9 owns it).
+- Amenities for each loaded place are synced to the run: tags no longer in OSM
+  are removed, new ones added, unchanged rows kept (so a future
+  `verified=true` set by us survives a reload).
+- Places in the database but missing from the run (deleted in OSM, lost their
+  name, etc.) are **reported, not deleted**. Deciding how to retire them is
+  left for later.
+- Tests in `tests/test_load.py` run against the local database inside a
+  rolled-back transaction, under `source="pytest"`; they're skipped if the
+  database isn't running.

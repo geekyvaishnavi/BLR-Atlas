@@ -1,7 +1,21 @@
 """Settings shared by ingestion steps."""
 
+import os
 from pathlib import Path
 from typing import NamedTuple
+
+from dotenv import load_dotenv
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(REPO_ROOT / ".env")  # never overrides variables already set
+
+
+def database_url() -> str:
+    """DATABASE_URL in plain postgresql:// form (what psycopg expects)."""
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        raise RuntimeError("DATABASE_URL is not set. Copy .env.example to .env at the repo root.")
+    return url.replace("postgresql+psycopg://", "postgresql://", 1)
 
 
 class BBox(NamedTuple):

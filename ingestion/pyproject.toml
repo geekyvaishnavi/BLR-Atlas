@@ -3,8 +3,11 @@ name = "blr-atlas-ingestion"
 version = "0.1.0"
 description = "Fetches and loads open data for BLR Atlas (the only writer to the database)"
 requires-python = ">=3.12"
-# Runtime uses only the standard library so far (urllib for Overpass).
-dependencies = []
+# HTTP to Overpass uses the standard library; psycopg is only for load.py.
+dependencies = [
+    "psycopg[binary]>=3.2",
+    "python-dotenv>=1.0",
+]
 
 [dependency-groups]
 dev = [
@@ -29,3 +32,6 @@ select = ["E", "F", "I", "UP", "B"]
 testpaths = ["tests"]
 # The repo root, so `import ingestion` works.
 pythonpath = [".."]
+markers = [
+    "db: needs the local PostGIS database (docker compose up -d db); skipped if unreachable",
+]
