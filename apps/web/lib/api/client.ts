@@ -1,6 +1,6 @@
 import type { CategoryId } from "@/lib/categories";
 import { buildHref } from "@/lib/url-state";
-import type { PlaceFeatureCollection } from "./types";
+import type { PlaceDetail, PlaceFeatureCollection } from "./types";
 
 /** Base URL of the read API. Set NEXT_PUBLIC_API_URL in apps/web/.env.local to override. */
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
@@ -48,4 +48,8 @@ export function fetchPlaces(
   });
   if (categories.length > 0) params.set("categories", categories.join(","));
   return getJson<PlaceFeatureCollection>("/places", params, signal);
+}
+
+export function fetchPlace(id: number, signal?: AbortSignal): Promise<PlaceDetail> {
+  return getJson<PlaceDetail>(`/places/${id}`, new URLSearchParams(), signal);
 }

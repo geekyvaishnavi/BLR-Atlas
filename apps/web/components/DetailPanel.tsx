@@ -12,7 +12,7 @@ type DetailPanelProps = {
 
 /**
  * Right-hand panel for place details (desktop). Renders nothing while closed.
- * On mobile the same content goes in <BottomSheet> instead (Phase 6).
+ * On mobile the same content goes in <BottomSheet> instead.
  */
 export default function DetailPanel({ open, title, onClose, children }: DetailPanelProps) {
   if (!open) return null;

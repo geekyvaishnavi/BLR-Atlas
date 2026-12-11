@@ -3,14 +3,17 @@
 import { useState } from "react";
 import type { BBox } from "@/lib/api/client";
 import { useSelectedCategories } from "@/lib/use-selected-categories";
+import { usePlaceDetail } from "@/lib/use-place-detail";
 import { usePlaces } from "@/lib/use-places";
 import { useSelectedPlace } from "@/lib/use-selected-place";
+import BottomSheet from "./BottomSheet";
 import DetailPanel from "./DetailPanel";
 import MapStatus from "./MapStatus";
 import MapViewLoader from "./MapViewLoader";
+import PlaceDetail from "./PlaceDetail";
 
 /**
- * The map with live places, plus the detail panel for the selected one.
+ * The map with live places, plus details for the selected one.
  * Reads categories and the selected place from the URL, so it must sit
  * inside a <Suspense> boundary.
  */
@@ -19,11 +22,14 @@ export default function PlacesMap() {
   const { selected: categories } = useSelectedCategories();
   const { selectedId, select, clear } = useSelectedPlace();
   const places = usePlaces(bbox, categories);
+  const detail = usePlaceDetail(selectedId);
 
-  // The name is known when the place is among the loaded points; Phase 6
-  // fetches full details.
-  const selectedName =
-    places.data?.features.find((f) => f.id === selectedId)?.properties.name ?? "Place details";
+  // Show the name straight away from the map point; details fill in after.
+  const title =
+    (detail.state.status === "success" ? detail.state.place.name : undefined) ??
+    places.data?.features.find((f) => f.id === selectedId)?.properties.name ??
+    "Place details";
+  const content = <PlaceDetail state={detail.state} onRetry={detail.retry} />;
 
   return (
     <>
@@ -42,7 +48,13 @@ export default function PlacesMap() {
         />
       </main>
 
-      <DetailPanel open={selectedId !== null} title={selectedName} onClose={clear} />
+      {/* Desktop: right panel. Mobile: bottom sheet. Each hides itself at the other size. */}
+      <DetailPanel open={selectedId !== null} title={title} onClose={clear}>
+        {content}
+      </DetailPanel>
+      <BottomSheet open={selectedId !== null} title={title} onClose={clear} className="md:hidden">
+        {content}
+      </BottomSheet>
     </>
   );
 }
