@@ -1,0 +1,175 @@
+# Ingestion: OSM tag mapping (Phase 3a)
+
+> **Status: APPROVED 2026-12-11.** All recommended defaults in
+> [§6](#6-decisions) were accepted. This mapping is the spec for Phase 3b/3c;
+> change it here first if the mapping needs to change.
+
+This document decides how raw OpenStreetMap elements become rows in `places` and
+`place_amenities`. The rules are deliberately conservative: anything not stated
+by an OSM tag stays `null` and is hidden in the UI.
+
+## 1. Ground rules
+
+1. **Only data stated by OSM tags.** No guessing, no geocoding, no inference
+   ("it's a café, so it probably has takeaway" is forbidden).
+2. **Skip elements without a usable name.** A map of unnamed points isn't useful
+   to explore, and we never make names up.
+3. **Keep the source.** Every place gets `source="osm"`,
+   `source_id="node/123"` (or `way/…`, `relation/…`),
+   `source_url="https://www.openstreetmap.org/node/123"`,
+   `licence="ODbL-1.0"`, `attribution="© OpenStreetMap contributors"`.
+4. **Inside the bounding box only.** Elements whose point falls outside
+   lat 12.65–13.25, lng 77.30–77.85 are skipped and counted (the database would
+   reject them anyway).
+
+## 2. Data snapshot used for this proposal
+
+Counts come from one Overpass query over the bounding box above, run against
+OSM data as of **2026-12-10 18:17 UTC**. They're nodes + ways + relations
+combined. They will drift as OSM is edited; they're here to judge what the data
+can support, not as targets.
+
+## 3. Field mapping: OSM element → `places`
+
+| Column | Taken from | Notes |
+|---|---|---|
+| `name` | `name`; if absent, `name:en` | Never transliterated or translated. Only 149 of 3,490 restaurants have `name:en`, so `name` is the real source. |
+| `category` | Matched rule in [§4](#4-category-mapping) | First match in precedence order wins. |
+| `subcategory` | The tag value that matched, e.g. `fast_food`, `garden`, `cinema` | Lets the UI say "Fast food" without a second lookup. |
+| `description` | `description` | Rare in practice. |
+| `address` | `addr:full` if present; else join `addr:housenumber`, `addr:housename`, `addr:street`, `addr:suburb`, `addr:city`, `addr:postcode` (in that order, skipping blanks) | No reverse geocoding. 911 of 3,490 restaurants have `addr:street`; `addr:full` is rare (16). |
+| `locality` | **Left `null`** | `addr:suburb` is sparse and inconsistently spelled. Phase 9 assigns localities by spatial join instead. |
+| `latitude`, `longitude` | Node: its coordinates. Way/relation: Overpass `out center` | A centre point can fall outside an oddly shaped area; acceptable for a marker. |
+| `website` | `website`, else `contact:website` | |
+| `phone` | `phone`, else `contact:phone` | Stored as written in OSM. |
+| `opening_hours` | `opening_hours` | Stored raw (OSM syntax); parsing is a UI concern. |
+| `last_updated` | Time of the import run | Our refresh time, not the OSM edit time. |
+
+## 4. Category mapping
+
+**Precedence** (when an element matches several rules, the first wins):
+museum → library → bookstore → cafe → restaurant → entertainment → sports →
+attraction → shopping → park.
+Specific purposes beat generic ones, so a museum also tagged
+`tourism=attraction` becomes a museum.
+
+| Category | Proposed OSM tags | Bengaluru count | Notes |
+|---|---|---|---|
+| **cafe** | `amenity=cafe` | 1,229 (1,210 named) | Clean mapping. |
+| **restaurant** | `amenity=restaurant` | 3,490 (3,416 named) | Clean mapping. |
+| | `amenity=fast_food` | 1,852 | ⚠️ Includes darshinis and chains. Q1. |
+| | `amenity=food_court` | 63 | |
+| **park** | `leisure=park` | 2,269 (**641 named**) | ⚠️ 72% are unnamed (layout parks, apartment green areas) and get skipped by rule 2. |
+| | `leisure=garden` with `access` not `private`/`no` | 891 (**25 named + public**) | ⚠️ Most gardens are private. |
+| **bookstore** | `shop=books` | 85 | Clean mapping. |
+| **library** | `amenity=library` | 117 | Clean mapping. |
+| **attraction** | `tourism=attraction` | 67 | ⚠️ A vague tag in OSM. Q4. |
+| | `tourism=viewpoint` | 14 | |
+| | `historic=monument`, `historic=fort`, `historic=castle` | 19 + 4 + 4 | |
+| | `tourism=zoo` | 3 | |
+| **shopping** | `shop=mall`, `shop=department_store`, `amenity=marketplace` | 80 + 102 + 68 | ⚠️ Deliberately **not** every shop (11,180 named shops). Q5. |
+| **museum** | `tourism=museum` | 33 | Clean mapping. |
+| | `tourism=gallery` | 26 | Q6. |
+| **entertainment** | `amenity=cinema` | 113 | |
+| | `amenity=theatre` | 168 | ⚠️ In India "theatre" often means a cinema hall; some may be mis-tagged cinemas. Kept as tagged. |
+| | `amenity=arts_centre` | 27 | |
+| | `leisure=bowling_alley`, `leisure=amusement_arcade`, `tourism=theme_park` | 4 + 7 + 10 | |
+| **sports** | `leisure=sports_centre` | 498 | |
+| | `leisure=fitness_centre` | 263 | |
+| | `leisure=stadium`, `leisure=golf_course` | 19 + 11 | |
+| | `leisure=pitch` | 1,924 (**218 named**) | Unnamed pitches (mostly school or apartment grounds) skipped by rule 2. |
+| | `leisure=swimming_pool` with `access` not `private`/`no` | 1,496 (**62 named**) | Most are apartment pools: unnamed or private. |
+| | `sport=climbing` | 6 | |
+
+**Not mapped (no category in PRODUCT.md §5.2):** `amenity=bar` (205),
+`amenity=pub` (253), `amenity=nightclub` (7), `amenity=ice_cream` (212),
+`historic=memorial` (146, mostly small statues and plaques). See Q2 and Q3.
+
+**Zero results in Bengaluru:** `leisure=water_park`, `leisure=ice_rink`.
+
+## 5. Amenity mapping: OSM tag → `place_amenities`
+
+Stored as `amenity` = our key, `value` = the OSM value **unchanged**,
+`source="osm"`. Coverage is "how many places in that category carry the tag".
+
+| Our amenity | OSM tag | Values seen in OSM | Applies to | Coverage | Proposed filter? |
+|---|---|---|---|---|---|
+| `outdoor_seating` | `outdoor_seating` | `yes`, `no` | cafe, restaurant | cafés 196/1,229 (16%), restaurants 417/3,490 (12%) | ✅ Yes |
+| `takeaway` | `takeaway` | `yes`, `no`, `only` | cafe, restaurant | cafés 339 (28%), restaurants 478 (14%) | ✅ Yes |
+| `internet_access` | `internet_access` | `wlan`, `yes`, `no`, `terminal`, … | cafe | 126 cafés tagged, **43 with `wlan`** | ✅ "Wi-Fi" filter matches `wlan` only. Q7. |
+| `wheelchair` | `wheelchair` | `yes`, `limited`, `no` | all | restaurants 387, cafés 125, parks 48, libraries 9, museums 3 | ✅ Yes (cafe, restaurant, park) |
+| `cuisine` | `cuisine` | `;`-separated, e.g. `indian;chinese` | restaurant, cafe | restaurants 1,718 (49%), cafés 481 | ✅ Yes. Q8. |
+| `diet_vegetarian` | `diet:vegetarian` | `yes`, `only`, `no`, `limited` | restaurant, cafe | restaurants 479 (14%), cafés 39 | ✅ Yes (restaurant) |
+| `diet_vegan` | `diet:vegan` | `yes`, `only`, `no` | restaurant | 51 | Stored only; not in PRODUCT.md §5.4 |
+
+### Filters from PRODUCT.md §5.4 that OSM can't support directly
+
+| Filter | Why not | Proposal |
+|---|---|---|
+| Restaurant **price range** | `price_range` and `price` appear on **0** restaurants in Bengaluru. | **Don't show the filter.** Consistent with "only display filters supported by available data". |
+| Park **walking paths** | Not a tag on the park; it would mean finding `highway=footway` ways inside each park polygon. | Out of scope for 3a (not "straight from a tag"). Possible later as a clearly labelled derived amenity. |
+| Park **playgrounds** | `leisure=playground` (644) is a separate feature, not a tag on the park. | Same: would need a spatial join. Later, labelled as derived. |
+| Park **sports facilities** | `leisure=pitch` inside a park: also a spatial join. | Same. |
+| Park **accessibility** | ✅ `wheelchair` on the park itself (48 parks). | Supported, but sparse. |
+
+So for the MVP, the park filters reduce to **accessibility only**.
+
+## 6. Decisions
+
+Approved 2026-12-11: every **(recommended)** option below was accepted.
+
+| # | Decision |
+|---|---|
+| Q1 | `amenity=fast_food` → **restaurant**, subcategory `fast_food` |
+| Q2 | Bars, pubs, nightclubs: **skipped** for MVP |
+| Q3 | Ice cream parlours: **skipped** |
+| Q4 | `tourism=attraction`: **included** (spot-check in Phase 3) |
+| Q5 | Shopping = malls, department stores, marketplaces **only** |
+| Q6 | `tourism=gallery` → **museum**, subcategory `gallery` |
+| Q7 | OSM tags count as *sourced*; all OSM amenities stored with `verified=false`. Fix the `PlaceAmenity.verified` comment in 3c. |
+| Q8 | **Split** multi-value `cuisine` into one row per cuisine; add a migration changing the unique constraint to `(place_id, amenity, value, source)` in 3c. |
+
+The original questions, kept for context:
+
+- **Q1. Fast food under Restaurants?** 1,852 places, many of them Bengaluru's
+  darshinis. **(recommended: yes**, with subcategory `fast_food` so the UI can label them**)**
+- **Q2. Bars and pubs (458)?** PRODUCT.md has no category for them.
+  **(recommended: skip for MVP**; a later category if wanted**)**
+- **Q3. Ice cream parlours (212) as cafés?** **(recommended: skip)**; not a
+  café in the usual sense.
+- **Q4. `tourism=attraction` as-is?** Mappers use it loosely, but there are only 67;
+  Phase 3 spot-checks will show whether they're reasonable.
+  **(recommended: include)**
+- **Q5. Shopping = malls, department stores and markets only**, not all 11k
+  named shops? **(recommended: yes)**. All shops would drown every other
+  category on the map.
+- **Q6. Art galleries (`tourism=gallery`, 26) under Museums?**
+  **(recommended: yes**, subcategory `gallery`**)**
+- **Q7. Wi-Fi.** PRODUCT.md says Wi-Fi only "when verified or sourced". An OSM
+  `internet_access=wlan` tag is *sourced* (a mapper recorded it) but not
+  *verified* by us. **(recommended:** treat the OSM tag as sourced; keep
+  `verified=false` for all OSM data and reserve `verified=true` for checks we do
+  ourselves later**)**. This changes the comment on `PlaceAmenity.verified` in
+  `apps/api/app/models.py`, which currently says the opposite; I'd fix it in 3c.
+- **Q8. One row per cuisine?** `cuisine=indian;chinese` could be stored as one
+  raw row (as the current unique constraint `(place_id, amenity, source)`
+  requires) or split into one row per cuisine, which makes the filter a simple
+  `WHERE value = 'chinese'`. Splitting needs a small migration to make the
+  constraint `(place_id, amenity, value, source)`.
+  **(recommended: split, with the migration)**
+
+## 7. Reproducing the counts
+
+The counts came from one Overpass request of the form below (one
+`nwr[...]; out count;` line per row in the tables above):
+
+```
+[out:json][timeout:300][bbox:12.65,77.30,13.25,77.85];
+nwr["amenity"="cafe"]; out count;
+nwr["amenity"="cafe"]["name"]; out count;
+nwr["amenity"="cafe"]["outdoor_seating"]; out count;
+...
+```
+
+Phase 3b turns this into the real fetcher, with caching and the Overpass usage
+policy (sequential requests, backoff on 429/504).
