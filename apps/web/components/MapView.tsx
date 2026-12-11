@@ -25,12 +25,16 @@ import {
   POINT_LAYER,
   PLACES_SOURCE,
   SELECTED_LAYER,
+  SELECTED_SOURCE,
   clusterCountLayer,
   clusterLayer,
   placesSource,
   pointLayer,
-  selectedFilter,
+  selectedData,
+  selectedHaloLayer,
   selectedLayer,
+  selectedSource,
+  type SelectedPoint,
 } from "@/lib/map-layers";
 
 setWorkerUrl(MAPLIBRE_WORKER_URL);
@@ -38,7 +42,8 @@ setWorkerUrl(MAPLIBRE_WORKER_URL);
 export type MapViewProps = {
   className?: string;
   places?: PlaceFeatureCollection | null;
-  selectedPlaceId?: number | null;
+  /** Drawn as its own pin, whatever the filters or clusters. */
+  selectedPlace?: SelectedPoint | null;
   /** Move the map here whenever a new focus object arrives. */
   focus?: MapFocus | null;
   /** Called with the visible bounds once the map is ready and after every move. */
@@ -53,7 +58,7 @@ export type MapViewProps = {
 export default function MapView({
   className,
   places = null,
-  selectedPlaceId = null,
+  selectedPlace = null,
   focus = null,
   onBoundsChange,
   onSelectPlace,
@@ -113,6 +118,8 @@ export default function MapView({
       map.addLayer(clusterLayer);
       map.addLayer(clusterCountLayer);
       map.addLayer(pointLayer);
+      map.addSource(SELECTED_SOURCE, selectedSource);
+      map.addLayer(selectedHaloLayer);
       map.addLayer(selectedLayer);
       for (const layer of [CLUSTER_LAYER, POINT_LAYER, SELECTED_LAYER]) {
         map.on("mouseenter", layer, setPointer);
@@ -144,8 +151,9 @@ export default function MapView({
 
   useEffect(() => {
     if (!ready) return;
-    mapRef.current?.setFilter(SELECTED_LAYER, selectedFilter(selectedPlaceId));
-  }, [ready, selectedPlaceId]);
+    const source = mapRef.current?.getSource<GeoJSONSource>(SELECTED_SOURCE);
+    void source?.setData(selectedData(selectedPlace));
+  }, [ready, selectedPlace]);
 
   useEffect(() => {
     const map = mapRef.current;

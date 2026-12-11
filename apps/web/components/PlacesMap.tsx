@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { BBox } from "@/lib/api/client";
 import type { MapFocus } from "@/lib/map-focus";
+import type { SelectedPoint } from "@/lib/map-layers";
 import { useSelectedCategories } from "@/lib/use-selected-categories";
 import { usePlaceDetail } from "@/lib/use-place-detail";
 import { usePlaces } from "@/lib/use-places";
@@ -30,6 +31,23 @@ export default function PlacesMap({ focus = null }: { focus?: MapFocus | null })
     (detail.state.status === "success" ? detail.state.place.name : undefined) ??
     places.data?.features.find((f) => f.id === selectedId)?.properties.name ??
     "Place details";
+  // Where to draw the selected pin: from its details (always available), or
+  // from the loaded points while details are still on the way.
+  const loadedFeature = places.data?.features.find((f) => f.id === selectedId);
+  const detailPlace = detail.state.status === "success" ? detail.state.place : null;
+  const pinLongitude = detailPlace?.longitude ?? loadedFeature?.geometry.coordinates[0];
+  const pinLatitude = detailPlace?.latitude ?? loadedFeature?.geometry.coordinates[1];
+  const pinCategory = detailPlace?.category ?? loadedFeature?.properties.category;
+  const selectedPoint = useMemo<SelectedPoint | null>(
+    () =>
+      selectedId !== null &&
+      pinLongitude !== undefined &&
+      pinLatitude !== undefined &&
+      pinCategory !== undefined
+        ? { id: selectedId, longitude: pinLongitude, latitude: pinLatitude, category: pinCategory }
+        : null,
+    [selectedId, pinLongitude, pinLatitude, pinCategory],
+  );
   const content = <PlaceDetail state={detail.state} onRetry={detail.retry} />;
 
   return (
@@ -38,7 +56,7 @@ export default function PlacesMap({ focus = null }: { focus?: MapFocus | null })
         <MapViewLoader
           className="absolute inset-0"
           places={places.data}
-          selectedPlaceId={selectedId}
+          selectedPlace={selectedPoint}
           focus={focus}
           onBoundsChange={setBbox}
           onSelectPlace={select}

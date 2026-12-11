@@ -11,7 +11,9 @@ export const PLACES_SOURCE = "places";
 export const CLUSTER_LAYER = "place-clusters";
 export const CLUSTER_COUNT_LAYER = "place-cluster-counts";
 export const POINT_LAYER = "place-points";
-export const SELECTED_LAYER = "place-selected";
+export const SELECTED_SOURCE = "selected-place";
+export const SELECTED_HALO_LAYER = "selected-place-halo";
+export const SELECTED_LAYER = "selected-place-pin";
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -77,20 +79,48 @@ export const pointLayer: CircleLayerSpecification = {
   },
 };
 
-/** A ring around the selected place; its filter is set per selection. */
+/**
+ * The selected place has its own unclustered source, so its pin shows even
+ * when category filters, clustering or the loaded area would hide its dot.
+ */
+export const selectedSource: GeoJSONSourceSpecification = { type: "geojson", data: EMPTY };
+
+export const selectedHaloLayer: CircleLayerSpecification = {
+  id: SELECTED_HALO_LAYER,
+  type: "circle",
+  source: SELECTED_SOURCE,
+  paint: {
+    "circle-color": "#18181b",
+    "circle-opacity": 0.15,
+    "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 14, 17, 22],
+  },
+};
+
 export const selectedLayer: CircleLayerSpecification = {
   id: SELECTED_LAYER,
   type: "circle",
-  source: PLACES_SOURCE,
-  filter: selectedFilter(null),
+  source: SELECTED_SOURCE,
   paint: {
     "circle-color": categoryColor,
-    "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 9, 17, 12],
+    "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 7, 17, 11],
     "circle-stroke-color": "#18181b",
     "circle-stroke-width": 3,
   },
 };
 
-export function selectedFilter(id: number | null): ExpressionSpecification {
-  return ["all", ["!", isCluster], ["==", ["get", "id"], id ?? -1]];
+export type SelectedPoint = { id: number; longitude: number; latitude: number; category: string };
+
+export function selectedData(point: SelectedPoint | null): GeoJSON.FeatureCollection {
+  if (!point) return EMPTY;
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        id: point.id,
+        geometry: { type: "Point", coordinates: [point.longitude, point.latitude] },
+        properties: { id: point.id, category: point.category },
+      },
+    ],
+  };
 }
