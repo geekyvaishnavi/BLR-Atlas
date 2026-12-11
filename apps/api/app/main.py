@@ -2,6 +2,7 @@ import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.routing import APIRoute
 
 from app.routers import localities, meta, places, search
@@ -27,6 +28,9 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["*"],
 )
+
+# /places for the whole city is ~1.5 MB of JSON; gzip makes it ~7x smaller.
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 @app.get("/health", tags=["meta"])

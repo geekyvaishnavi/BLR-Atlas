@@ -1,0 +1,51 @@
+import type { CategoryId } from "@/lib/categories";
+import { buildHref } from "@/lib/url-state";
+import type { PlaceFeatureCollection } from "./types";
+
+/** Base URL of the read API. Set NEXT_PUBLIC_API_URL in apps/web/.env.local to override. */
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
+  /\/$/,
+  "",
+);
+
+/** [west, south, east, north] in degrees. */
+export type BBox = [number, number, number, number];
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+async function getJson<T>(path: string, params: URLSearchParams, signal?: AbortSignal): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(API_URL + buildHref(path, params), { signal });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new ApiError("Can't reach the BLR Atlas API.");
+  }
+  if (!response.ok) {
+    throw new ApiError(`The API answered ${response.status}.`, response.status);
+  }
+  return (await response.json()) as T;
+}
+
+/** Enough for every place in Bengaluru at once (the API allows up to 10,000). */
+export const PLACES_LIMIT = 10000;
+
+export function fetchPlaces(
+  { bbox, categories }: { bbox: BBox; categories: readonly CategoryId[] },
+  signal?: AbortSignal,
+): Promise<PlaceFeatureCollection> {
+  const params = new URLSearchParams({
+    bbox: bbox.map((n) => n.toFixed(5)).join(","),
+    limit: String(PLACES_LIMIT),
+  });
+  if (categories.length > 0) params.set("categories", categories.join(","));
+  return getJson<PlaceFeatureCollection>("/places", params, signal);
+}

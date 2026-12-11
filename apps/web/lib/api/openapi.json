@@ -139,7 +139,7 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 5000,
+              "maximum": 10000,
               "minimum": 1,
               "default": 2000,
               "title": "Limit"

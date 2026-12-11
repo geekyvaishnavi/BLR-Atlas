@@ -4,11 +4,10 @@ import Link from "next/link";
 import { Suspense, useCallback, useState } from "react";
 import BottomSheet from "./BottomSheet";
 import CategoryChips, { CategoryChipList } from "./CategoryChips";
-import DetailPanel from "./DetailPanel";
 import FilterPanel from "./FilterPanel";
 import FilterSidebar from "./FilterSidebar";
 import Icon from "./Icon";
-import MapViewLoader from "./MapViewLoader";
+import PlacesMap from "./PlacesMap";
 import SearchBar from "./SearchBar";
 
 /**
@@ -21,8 +20,6 @@ import SearchBar from "./SearchBar";
 export default function AtlasShell() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
-  // Set by marker clicks once places exist (Phase 5).
-  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
 
   const closeFiltersSheet = useCallback(() => setFiltersSheetOpen(false), []);
 
@@ -61,15 +58,9 @@ export default function AtlasShell() {
           <FilterPanel />
         </FilterSidebar>
 
-        <main className="relative min-w-0 flex-1">
-          <MapViewLoader className="absolute inset-0" />
-        </main>
-
-        <DetailPanel
-          open={selectedPlaceId !== null}
-          title="Place details"
-          onClose={() => setSelectedPlaceId(null)}
-        />
+        <Suspense fallback={<main className="relative min-w-0 flex-1 bg-zinc-100" />}>
+          <PlacesMap />
+        </Suspense>
       </div>
 
       <BottomSheet

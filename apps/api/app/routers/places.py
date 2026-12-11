@@ -22,7 +22,8 @@ from app.schemas import (
 router = APIRouter(prefix="/places", tags=["places"])
 
 DEFAULT_LIMIT = 2000
-MAX_LIMIT = 5000
+# Enough for the whole city at once (about 9k places), so clusters are complete.
+MAX_LIMIT = 10000
 
 
 def _has_amenity(amenity: str, values: tuple[str, ...] | list[str]):

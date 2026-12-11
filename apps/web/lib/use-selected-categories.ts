@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { parseCategoryIds, type CategoryId } from "./categories";
+import { buildHref } from "./url-state";
 
 const PARAM = "categories";
 
@@ -22,9 +23,7 @@ export function useSelectedCategories() {
       const params = new URLSearchParams(searchParams.toString());
       if (ids.length > 0) params.set(PARAM, ids.join(","));
       else params.delete(PARAM);
-      // Keep commas readable in shared links: ?categories=cafe,park
-      const query = params.toString().replaceAll("%2C", ",");
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      router.replace(buildHref(pathname, params), { scroll: false });
     },
     [pathname, router, searchParams],
   );
