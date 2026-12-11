@@ -7,6 +7,7 @@ Discover Bengaluru, one place at a time. See [PRODUCT.md](PRODUCT.md) for the pr
 ```
 apps/web   Next.js (App Router) + TypeScript + Tailwind
 apps/api   FastAPI (read-only API), managed with uv
+ingestion  OSM fetch/transform/load scripts (the only writer to the DB); see ingestion/README.md
 docker-compose.yml   Local PostgreSQL + PostGIS
 ```
 
@@ -43,6 +44,9 @@ cd apps/web && npm run lint && npm run typecheck
 
 # API
 cd apps/api && uv run ruff check . ../../db/migrations && uv run pytest
+
+# Ingestion
+cd ingestion && uv run ruff check . && uv run pytest
 ```
 
 ## Database

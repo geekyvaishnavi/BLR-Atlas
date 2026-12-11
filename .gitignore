@@ -7,3 +7,4 @@ __pycache__/
 *.tsbuildinfo
 .pytest_cache/
 .ruff_cache/
+ingestion/.cache/

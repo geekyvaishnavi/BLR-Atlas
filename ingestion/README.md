@@ -173,3 +173,27 @@ nwr["amenity"="cafe"]["outdoor_seating"]; out count;
 
 Phase 3b turns this into the real fetcher, with caching and the Overpass usage
 policy (sequential requests, backoff on 429/504).
+
+## 8. Running the fetcher (Phase 3b)
+
+```bash
+# From the repo root. Downloads raw OSM data, one Overpass query per category.
+uv run --project ingestion python -m ingestion.fetch osm
+uv run --project ingestion python -m ingestion.fetch osm --category cafe   # one category
+
+# Checks
+cd ingestion && uv run ruff check . && uv run pytest
+```
+
+- Output: `ingestion/.cache/osm/<UTC timestamp>/<category>.json` (the raw
+  Overpass response, unchanged) and `manifest.json` (queries, element counts,
+  OSM data timestamp). The manifest is written last: a run folder without one
+  is incomplete. `.cache/` is git-ignored.
+- Queries follow §4, including the `access` filter on gardens and pools.
+  Name checks and category precedence are the transform's job (3c), so one
+  element can appear in several category files.
+- Overpass etiquette: requests are sequential with a pause between them, use a
+  generic descriptive User-Agent, and retry with exponential backoff (honouring
+  `Retry-After`) on 429/502/503/504, network errors, and `runtime error`
+  remarks (Overpass returns those with HTTP 200 and partial data).
+- Set `OVERPASS_URL` to use another Overpass instance.

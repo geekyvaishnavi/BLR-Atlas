@@ -1,0 +1,31 @@
+[project]
+name = "blr-atlas-ingestion"
+version = "0.1.0"
+description = "Fetches and loads open data for BLR Atlas (the only writer to the database)"
+requires-python = ">=3.12"
+# Runtime uses only the standard library so far (urllib for Overpass).
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+# Scripts, not an installable package: run from the repo root with
+# `uv run --project ingestion python -m ingestion.fetch osm`.
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".cache"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The repo root, so `import ingestion` works.
+pythonpath = [".."]
