@@ -65,7 +65,9 @@ export default function AtlasShell() {
           onToggle={() => setSidebarOpen((o) => !o)}
           className="hidden md:flex"
         >
-          <FilterPanel />
+          <Suspense>
+            <FilterPanel />
+          </Suspense>
         </FilterSidebar>
 
         <Suspense fallback={<main className="relative min-w-0 flex-1 bg-zinc-100" />}>
@@ -79,7 +81,9 @@ export default function AtlasShell() {
         onClose={closeFiltersSheet}
         className="md:hidden"
       >
-        <FilterPanel />
+        <Suspense>
+          <FilterPanel />
+        </Suspense>
       </BottomSheet>
     </div>
   );

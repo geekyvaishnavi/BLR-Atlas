@@ -4,6 +4,8 @@ import type { PlacesState } from "@/lib/use-places";
 
 type MapStatusProps = {
   state: PlacesState;
+  /** Categories or filters are narrowing the results. */
+  filtering?: boolean;
   onRetry: () => void;
   className?: string;
 };
@@ -12,7 +14,7 @@ type MapStatusProps = {
  * One small message over the map: loading, error (with retry), nothing in
  * view, or more places than were drawn. Announced politely to screen readers.
  */
-export default function MapStatus({ state, onRetry, className = "" }: MapStatusProps) {
+export default function MapStatus({ state, filtering = false, onRetry, className = "" }: MapStatusProps) {
   let content: React.ReactNode = null;
   if (state.status === "loading") {
     content = (
@@ -38,7 +40,9 @@ export default function MapStatus({ state, onRetry, className = "" }: MapStatusP
       </>
     );
   } else if (state.status === "success" && state.data.features.length === 0) {
-    content = "No places here. Try zooming out or choosing other categories.";
+    content = filtering
+      ? "Nothing here matches your categories and filters. Try zooming out or loosening them."
+      : "No places here. Try zooming out.";
   } else if (state.status === "success" && state.data.truncated) {
     content = `Showing the first ${state.data.features.length.toLocaleString()} places. Zoom in to see all.`;
   }

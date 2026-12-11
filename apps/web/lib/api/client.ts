@@ -1,7 +1,9 @@
 import type { CategoryId } from "@/lib/categories";
 import { buildHref } from "@/lib/url-state";
 import type {
+  AvailableFilters,
   LocalityDetail,
+  LocalitySummary,
   PlaceDetail,
   PlaceFeatureCollection,
   SearchResults,
@@ -43,15 +45,30 @@ async function getJson<T>(path: string, params: URLSearchParams, signal?: AbortS
 /** Enough for every place in Bengaluru at once (the API allows up to 10,000). */
 export const PLACES_LIMIT = 10000;
 
-export function fetchPlaces(
-  { bbox, categories }: { bbox: BBox; categories: readonly CategoryId[] },
-  signal?: AbortSignal,
-): Promise<PlaceFeatureCollection> {
+export type PlacesQuery = {
+  bbox: BBox;
+  categories: readonly CategoryId[];
+  amenities?: readonly string[];
+  cuisines?: readonly string[];
+  locality?: string | null;
+  /** Only places within `radiusM` metres of `near` ([longitude, latitude]). */
+  near?: [number, number] | null;
+  radiusM?: number | null;
+};
+
+export function fetchPlaces(query: PlacesQuery, signal?: AbortSignal): Promise<PlaceFeatureCollection> {
   const params = new URLSearchParams({
-    bbox: bbox.map((n) => n.toFixed(5)).join(","),
+    bbox: query.bbox.map((n) => n.toFixed(5)).join(","),
     limit: String(PLACES_LIMIT),
   });
-  if (categories.length > 0) params.set("categories", categories.join(","));
+  if (query.categories.length > 0) params.set("categories", query.categories.join(","));
+  if (query.amenities?.length) params.set("amenities", query.amenities.join(","));
+  if (query.cuisines?.length) params.set("cuisine", query.cuisines.join(","));
+  if (query.locality) params.set("locality", query.locality);
+  if (query.near && query.radiusM) {
+    params.set("near", query.near.map((n) => n.toFixed(5)).join(","));
+    params.set("radius", String(Math.round(query.radiusM)));
+  }
   return getJson<PlaceFeatureCollection>("/places", params, signal);
 }
 
@@ -65,4 +82,17 @@ export function fetchSearch(q: string, signal?: AbortSignal): Promise<SearchResu
 
 export function fetchLocality(slug: string, signal?: AbortSignal): Promise<LocalityDetail> {
   return getJson<LocalityDetail>(`/localities/${encodeURIComponent(slug)}`, new URLSearchParams(), signal);
+}
+
+export function fetchAvailableFilters(
+  categories: readonly CategoryId[],
+  signal?: AbortSignal,
+): Promise<AvailableFilters> {
+  const params = new URLSearchParams();
+  if (categories.length > 0) params.set("categories", categories.join(","));
+  return getJson<AvailableFilters>("/meta/filters", params, signal);
+}
+
+export function fetchLocalities(signal?: AbortSignal): Promise<LocalitySummary[]> {
+  return getJson<LocalitySummary[]>("/localities", new URLSearchParams(), signal);
 }

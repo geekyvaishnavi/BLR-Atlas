@@ -488,6 +488,10 @@ export interface operations {
                 amenities?: string | null;
                 /** @description Comma-separated cuisine values; any may match */
                 cuisine?: string | null;
+                /** @description longitude,latitude; with `radius`, only places within it */
+                near?: string | null;
+                /** @description Metres from `near` */
+                radius?: number | null;
                 limit?: number;
             };
             header?: never;

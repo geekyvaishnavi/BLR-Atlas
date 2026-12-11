@@ -134,6 +134,44 @@
             "description": "Comma-separated cuisine values; any may match"
           },
           {
+            "name": "near",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "longitude,latitude; with `radius`, only places within it",
+              "title": "Near"
+            },
+            "description": "longitude,latitude; with `radius`, only places within it"
+          },
+          {
+            "name": "radius",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 50000,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Metres from `near`",
+              "title": "Radius"
+            },
+            "description": "Metres from `near`"
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,

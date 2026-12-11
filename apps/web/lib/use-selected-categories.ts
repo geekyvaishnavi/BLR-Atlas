@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { parseCategoryIds, type CategoryId } from "./categories";
-import { buildHref } from "./url-state";
+import { replaceSearchParams, setOrDelete } from "./url-state";
 
 const PARAM = "categories";
 
@@ -13,20 +13,12 @@ const PARAM = "categories";
  */
 export function useSelectedCategories() {
   const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
 
   const selected = useMemo(() => parseCategoryIds(searchParams.get(PARAM)), [searchParams]);
 
-  const setSelected = useCallback(
-    (ids: CategoryId[]) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (ids.length > 0) params.set(PARAM, ids.join(","));
-      else params.delete(PARAM);
-      router.replace(buildHref(pathname, params), { scroll: false });
-    },
-    [pathname, router, searchParams],
-  );
+  const setSelected = useCallback((ids: CategoryId[]) => {
+    replaceSearchParams((params) => setOrDelete(params, PARAM, ids.join(",") || null));
+  }, []);
 
   const toggle = useCallback(
     (id: CategoryId) => {

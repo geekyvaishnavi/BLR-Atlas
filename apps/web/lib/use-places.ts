@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { CategoryId } from "./categories";
-import { fetchPlaces, type BBox } from "./api/client";
+import { fetchPlaces, type BBox, type PlacesQuery } from "./api/client";
 import type { PlaceFeatureCollection } from "./api/types";
 
 const DEBOUNCE_MS = 250;
@@ -14,22 +13,22 @@ export type PlacesState =
   | { status: "error"; data: PlaceFeatureCollection | null; message: string };
 
 /**
- * Places for the current map view and categories. Requests are debounced and
- * the previous one is aborted, so fast panning only fetches where you stop.
- * While loading or after an error, the last good data stays on the map.
+ * Places for the current map view, categories and filters. Requests are
+ * debounced and the previous one is aborted, so fast panning only fetches
+ * where you stop. While loading or after an error, the last good data stays.
  */
-export function usePlaces(bbox: BBox | null, categories: readonly CategoryId[]) {
+export function usePlaces(bbox: BBox | null, query: Omit<PlacesQuery, "bbox">) {
   const [state, setState] = useState<PlacesState>({ status: "idle", data: null });
   const [attempt, setAttempt] = useState(0);
-  const categoriesKey = categories.join(",");
+  // A stable key, so a new but equal query object doesn't refetch.
+  const key = bbox ? JSON.stringify({ bbox, ...query }) : null;
 
   useEffect(() => {
-    if (!bbox) return;
+    if (!key) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setState((s) => ({ status: "loading", data: s.data }));
-      const ids = categoriesKey ? (categoriesKey.split(",") as CategoryId[]) : [];
-      fetchPlaces({ bbox, categories: ids }, controller.signal)
+      fetchPlaces(JSON.parse(key) as PlacesQuery, controller.signal)
         .then((data) => setState({ status: "success", data }))
         .catch((error: unknown) => {
           if (controller.signal.aborted) return;
@@ -41,7 +40,7 @@ export function usePlaces(bbox: BBox | null, categories: readonly CategoryId[]) 
       clearTimeout(timer);
       controller.abort();
     };
-  }, [bbox, categoriesKey, attempt]);
+  }, [key, attempt]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   return { ...state, retry };

@@ -12,9 +12,8 @@ import {
 import type { BBox } from "@/lib/api/client";
 import type { PlaceFeatureCollection } from "@/lib/api/types";
 import type { MapFocus } from "@/lib/map-focus";
+import { DEFAULT_VIEW, type MapViewState } from "@/lib/map-view";
 import {
-  BENGALURU_CENTER,
-  DEFAULT_ZOOM,
   MAP_ATTRIBUTION,
   MAP_STYLE_URL,
   MAPLIBRE_WORKER_URL,
@@ -22,12 +21,17 @@ import {
 } from "@/lib/map-config";
 import {
   CLUSTER_LAYER,
+  DISTANCE_SOURCE,
   POINT_LAYER,
   PLACES_SOURCE,
   SELECTED_LAYER,
   SELECTED_SOURCE,
+  circleData,
   clusterCountLayer,
   clusterLayer,
+  distanceFillLayer,
+  distanceLineLayer,
+  distanceSource,
   placesSource,
   pointLayer,
   selectedData,
@@ -39,15 +43,21 @@ import {
 
 setWorkerUrl(MAPLIBRE_WORKER_URL);
 
+export type MapViewChange = { bbox: BBox; view: MapViewState };
+
 export type MapViewProps = {
   className?: string;
+  /** Where to start; read once when the map is created. */
+  initialView?: MapViewState;
+  /** Draw a circle of this many metres around the map centre. */
+  radiusM?: number | null;
   places?: PlaceFeatureCollection | null;
   /** Drawn as its own pin, whatever the filters or clusters. */
   selectedPlace?: SelectedPoint | null;
   /** Move the map here whenever a new focus object arrives. */
   focus?: MapFocus | null;
-  /** Called with the visible bounds once the map is ready and after every move. */
-  onBoundsChange?: (bbox: BBox) => void;
+  /** Called once the map is ready and after every move. */
+  onViewChange?: (change: MapViewChange) => void;
   onSelectPlace?: (id: number) => void;
 };
 
@@ -57,10 +67,12 @@ export type MapViewProps = {
  */
 export default function MapView({
   className,
+  initialView = DEFAULT_VIEW,
+  radiusM = null,
   places = null,
   selectedPlace = null,
   focus = null,
-  onBoundsChange,
+  onViewChange,
   onSelectPlace,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -68,11 +80,14 @@ export default function MapView({
   const [ready, setReady] = useState(false);
 
   // The map is created once; it calls the latest callbacks through refs.
-  const onBoundsChangeRef = useRef(onBoundsChange);
+  const onViewChangeRef = useRef(onViewChange);
   const onSelectPlaceRef = useRef(onSelectPlace);
+  const initialViewRef = useRef(initialView);
+  const radiusRef = useRef(radiusM);
   useEffect(() => {
-    onBoundsChangeRef.current = onBoundsChange;
+    onViewChangeRef.current = onViewChange;
     onSelectPlaceRef.current = onSelectPlace;
+    radiusRef.current = radiusM;
   });
 
   useEffect(() => {
@@ -82,8 +97,8 @@ export default function MapView({
     const map = new MapLibreMap({
       container,
       style: MAP_STYLE_URL,
-      center: BENGALURU_CENTER,
-      zoom: DEFAULT_ZOOM,
+      center: [initialViewRef.current.longitude, initialViewRef.current.latitude],
+      zoom: initialViewRef.current.zoom,
       minZoom: MIN_ZOOM,
       // Never collapse: OSM attribution must always be visible.
       attributionControl: { compact: false, customAttribution: MAP_ATTRIBUTION },
@@ -91,9 +106,21 @@ export default function MapView({
     mapRef.current = map;
     map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
 
-    const reportBounds = () => {
+    const reportView = () => {
       const b = map.getBounds();
-      onBoundsChangeRef.current?.([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+      const c = map.getCenter();
+      onViewChangeRef.current?.({
+        bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
+        view: { longitude: c.lng, latitude: c.lat, zoom: map.getZoom() },
+      });
+    };
+
+    // The distance circle follows the centre while the map moves.
+    const drawCircle = () => {
+      const c = map.getCenter();
+      void map
+        .getSource<GeoJSONSource>(DISTANCE_SOURCE)
+        ?.setData(circleData([c.lng, c.lat], radiusRef.current));
     };
 
     const onClusterClick = async (e: MapLayerMouseEvent) => {
@@ -114,6 +141,9 @@ export default function MapView({
     const clearPointer = () => (map.getCanvas().style.cursor = "");
 
     map.on("load", () => {
+      map.addSource(DISTANCE_SOURCE, distanceSource);
+      map.addLayer(distanceFillLayer);
+      map.addLayer(distanceLineLayer);
       map.addSource(PLACES_SOURCE, placesSource);
       map.addLayer(clusterLayer);
       map.addLayer(clusterCountLayer);
@@ -127,9 +157,10 @@ export default function MapView({
       }
       map.on("click", CLUSTER_LAYER, onClusterClick);
       map.on("click", POINT_LAYER, onPointClick);
-      map.on("moveend", reportBounds);
+      map.on("moveend", reportView);
+      map.on("move", () => radiusRef.current && drawCircle());
       setReady(true);
-      reportBounds();
+      reportView();
     });
 
     // MapLibre only tracks window resizes; the sidebar changes our width too.
@@ -154,6 +185,13 @@ export default function MapView({
     const source = mapRef.current?.getSource<GeoJSONSource>(SELECTED_SOURCE);
     void source?.setData(selectedData(selectedPlace));
   }, [ready, selectedPlace]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const c = map.getCenter();
+    void map.getSource<GeoJSONSource>(DISTANCE_SOURCE)?.setData(circleData([c.lng, c.lat], radiusM));
+  }, [ready, radiusM]);
 
   useEffect(() => {
     const map = mapRef.current;

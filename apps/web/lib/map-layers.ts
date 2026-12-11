@@ -1,7 +1,9 @@
 import type {
   CircleLayerSpecification,
   ExpressionSpecification,
+  FillLayerSpecification,
   GeoJSONSourceSpecification,
+  LineLayerSpecification,
   SymbolLayerSpecification,
 } from "maplibre-gl";
 import { CATEGORIES } from "./categories";
@@ -122,5 +124,43 @@ export function selectedData(point: SelectedPoint | null): GeoJSON.FeatureCollec
         properties: { id: point.id, category: point.category },
       },
     ],
+  };
+}
+
+/** The "within N km of the map centre" circle. */
+export const DISTANCE_SOURCE = "distance";
+export const distanceSource: GeoJSONSourceSpecification = { type: "geojson", data: EMPTY };
+
+export const distanceFillLayer: FillLayerSpecification = {
+  id: "distance-fill",
+  type: "fill",
+  source: DISTANCE_SOURCE,
+  paint: { "fill-color": "#18181b", "fill-opacity": 0.04 },
+};
+
+export const distanceLineLayer: LineLayerSpecification = {
+  id: "distance-line",
+  type: "line",
+  source: DISTANCE_SOURCE,
+  paint: { "line-color": "#18181b", "line-width": 1.5, "line-dasharray": [2, 2], "line-opacity": 0.6 },
+};
+
+/** A circle of `radiusM` metres as a 64-sided polygon (accurate enough at city scale). */
+export function circleData(
+  centre: [number, number] | null,
+  radiusM: number | null,
+): GeoJSON.FeatureCollection {
+  if (!centre || !radiusM) return EMPTY;
+  const [lng, lat] = centre;
+  const dLat = radiusM / 110_540;
+  const dLng = radiusM / (111_320 * Math.cos((lat * Math.PI) / 180));
+  const ring: [number, number][] = [];
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * 2 * Math.PI;
+    ring.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]);
+  }
+  return {
+    type: "FeatureCollection",
+    features: [{ type: "Feature", geometry: { type: "Polygon", coordinates: [ring] }, properties: {} }],
   };
 }

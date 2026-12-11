@@ -31,3 +31,14 @@ def parse_bbox(raw: str) -> BBox:
     if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
         raise HTTPException(422, "bbox must satisfy west < east and south < north, in degrees")
     return BBox(west=west, south=south, east=east, north=north)
+
+
+def parse_point(raw: str) -> tuple[float, float]:
+    """`longitude,latitude` in degrees."""
+    try:
+        lng, lat = (float(p) for p in raw.split(","))
+    except ValueError:
+        raise HTTPException(422, "near must be two numbers: longitude,latitude") from None
+    if not (-180 <= lng <= 180 and -90 <= lat <= 90):
+        raise HTTPException(422, "near must be longitude,latitude in degrees")
+    return lng, lat

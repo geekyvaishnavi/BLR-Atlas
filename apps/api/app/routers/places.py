@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.catalog import CATEGORY_LABELS, CUISINE_AMENITY, FILTERS_BY_KEY
 from app.db import get_session
 from app.models import CATEGORY_IDS, Locality, Place, PlaceAmenity
-from app.params import csv_list, parse_bbox
+from app.params import csv_list, parse_bbox, parse_point
 from app.schemas import (
     PlaceDetail,
     PlaceFeature,
@@ -24,6 +24,7 @@ router = APIRouter(prefix="/places", tags=["places"])
 DEFAULT_LIMIT = 2000
 # Enough for the whole city at once (about 9k places), so clusters are complete.
 MAX_LIMIT = 10000
+MAX_RADIUS_M = 50_000
 
 
 def _has_amenity(amenity: str, values: tuple[str, ...] | list[str]):
@@ -49,6 +50,13 @@ def list_places(
     cuisine: Annotated[
         str | None, Query(description="Comma-separated cuisine values; any may match")
     ] = None,
+    near: Annotated[
+        str | None,
+        Query(description="longitude,latitude; with `radius`, only places within it"),
+    ] = None,
+    radius: Annotated[
+        float | None, Query(gt=0, le=MAX_RADIUS_M, description="Metres from `near`")
+    ] = None,
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
 ) -> PlaceFeatureCollection:
     """Places as GeoJSON points with minimal properties, for the map."""
@@ -67,6 +75,12 @@ def list_places(
     for key in csv_list(amenities, name="amenities", allowed=FILTERS_BY_KEY):
         f = FILTERS_BY_KEY[key]
         conditions.append(_has_amenity(f.amenity, f.values))
+    if (near is None) != (radius is None):
+        raise HTTPException(422, "near and radius must be given together")
+    if near is not None and radius is not None:
+        lng, lat = parse_point(near)
+        centre = cast(func.ST_SetSRID(func.ST_MakePoint(lng, lat), 4326), Geography)
+        conditions.append(func.ST_DWithin(Place.location_geometry, centre, radius))
     if cuisines := csv_list(cuisine, name="cuisine"):
         conditions.append(_has_amenity(CUISINE_AMENITY, cuisines))
 

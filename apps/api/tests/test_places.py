@@ -145,3 +145,43 @@ def test_detail_missing_fields_are_null_not_placeholders(client, fixture_places)
 
 def test_detail_not_found(client):
     assert client.get("/places/999999999").status_code == 404
+
+
+def test_near_radius_filter(client, fixture_places):
+    import math
+
+    centre = by_source_id(fixture_places, "way/15802464")  # Lalbagh
+
+    def metres(p):  # equirectangular approximation; fine at city scale
+        dx = math.radians(p["longitude"] - centre["longitude"]) * math.cos(
+            math.radians(centre["latitude"])
+        )
+        dy = math.radians(p["latitude"] - centre["latitude"])
+        return 6_371_000 * math.hypot(dx, dy)
+
+    radius = 3000
+    # Compare by name, so skip names that two fixture places share.
+    counts = {}
+    for p in fixture_places:
+        counts[p["name"]] = counts.get(p["name"], 0) + 1
+    fixture_places = [p for p in fixture_places if counts[p["name"]] == 1]
+    expected = {p["name"] for p in fixture_places if metres(p) <= radius * 0.98}
+    near = f"{centre['longitude']},{centre['latitude']}"
+    got = names(client.get("/places", params={"near": near, "radius": radius}))
+    assert centre["name"] in got
+    assert expected <= got
+    assert all(metres(p) <= radius * 1.02 for p in fixture_places if p["name"] in got)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"near": "77.5,12.9"},  # radius missing
+        {"radius": 1000},  # near missing
+        {"near": "77.5", "radius": 1000},
+        {"near": "77.5,12.9", "radius": 0},
+        {"near": "77.5,12.9", "radius": 999999},
+    ],
+)
+def test_near_radius_validation(client, params):
+    assert client.get("/places", params=params).status_code == 422
