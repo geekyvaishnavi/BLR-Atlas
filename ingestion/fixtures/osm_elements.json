@@ -1,0 +1,538 @@
+{
+  "description": "Real OSM elements copied unchanged from an Overpass response.",
+  "licence": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "osm_data_as_of": "2026-12-11T12:57:41Z",
+  "elements": [
+    {
+      "type": "node",
+      "id": 663568572,
+      "lat": 12.9717817,
+      "lon": 77.5942306,
+      "tags": {
+        "addr:city": "Bangalore",
+        "addr:street": "Lavelle Road",
+        "amenity": "cafe",
+        "branch": "Square",
+        "brand": "Cafe Coffee Day",
+        "brand:wikidata": "Q5017235",
+        "check_date": "2024-08-19",
+        "cuisine": "coffee_shop",
+        "indoor_seating": "yes",
+        "internet_access": "wlan",
+        "name": "Cafe Coffee Day",
+        "name:kn": "ಕಫೆ ಕಾಫಿ ಡೇ",
+        "outdoor_seating": "yes",
+        "takeaway": "yes",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1386045373,
+      "lat": 12.9689452,
+      "lon": 77.7008732,
+      "tags": {
+        "air_conditioning": "yes",
+        "amenity": "cafe",
+        "brand": "Cafe Coffee Day",
+        "brand:wikidata": "Q5017235",
+        "check_date": "2026-07-25",
+        "check_date:opening_hours": "2024-04-01",
+        "cuisine": "coffee_shop",
+        "diet:halal": "yes",
+        "diet:vegan": "yes",
+        "diet:vegetarian": "yes",
+        "indoor_seating": "yes",
+        "name": "Cafe Coffee Day",
+        "name:kn": "ಕಫೆ ಕಾಫಿ ಡೇ",
+        "opening_hours": "Mo-Su 08:00-24:00",
+        "outdoor_seating": "yes",
+        "smoking": "no",
+        "takeaway": "yes",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3198533405,
+      "lat": 12.9159911,
+      "lon": 77.6513702,
+      "tags": {
+        "addr:city": "Bangalore",
+        "addr:housenumber": "666",
+        "addr:postcode": "560102",
+        "addr:street": "13th Cross",
+        "amenity": "restaurant",
+        "capacity": "50",
+        "cuisine": "chinese;thai",
+        "diet:vegetarian": "yes",
+        "name": "Lou Han",
+        "smoking": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 14318364019,
+      "lat": 12.9138264,
+      "lon": 77.6096864,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "indian; chinese",
+        "mobile": "+91 9591977150",
+        "name": "Lazeez Biryani"
+      }
+    },
+    {
+      "type": "node",
+      "id": 844423869,
+      "lat": 12.9590966,
+      "lon": 77.6544331,
+      "tags": {
+        "air_conditioning": "yes",
+        "amenity": "restaurant",
+        "brand": "Pizza Hut",
+        "brand:wikidata": "Q191615",
+        "check_date": "2025-12-29",
+        "cuisine": "pizza",
+        "diet:halal": "no",
+        "diet:vegan": "no",
+        "diet:vegetarian": "yes",
+        "indoor_seating": "yes",
+        "name": "Pizza Hut",
+        "name:kn": "ಪಿಟ್ಸ ಹಟ್",
+        "opening_hours": "Mo-Su 11:00-23:00",
+        "outdoor_seating": "no",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "smoking": "no",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 247974102,
+      "lat": 12.894213,
+      "lon": 77.6025681,
+      "tags": {
+        "amenity": "fast_food",
+        "created_by": "JOSM",
+        "name": "Athicas Canteen"
+      }
+    },
+    {
+      "type": "node",
+      "id": 628901926,
+      "lat": 12.9939354,
+      "lon": 77.6609577,
+      "tags": {
+        "amenity": "food_court",
+        "check_date": "2023-12-23",
+        "indoor_seating": "yes",
+        "internet_access": "no",
+        "name": "The Bay",
+        "outdoor_seating": "no",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6076100927,
+      "lat": 12.921855,
+      "lon": 77.6719953,
+      "tags": {
+        "amenity": "cafe",
+        "name:en": "Udupi Saviruchi"
+      }
+    },
+    {
+      "type": "node",
+      "id": 621235471,
+      "lat": 13.0369119,
+      "lon": 77.5659032,
+      "tags": {
+        "addr:city": "Bangalore",
+        "addr:country": "IN",
+        "addr:full": "Devasandra Circle",
+        "addr:postcode": "560054",
+        "addr:state": "Karnataka",
+        "addr:street": "New BEL Road",
+        "amenity": "cafe",
+        "check_date": "2025-08-08",
+        "name": "Shanthi Sagar",
+        "name:kn": "ಶಾಂತಿ ಸಾಗರ"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11277885674,
+      "lat": 12.9223701,
+      "lon": 77.5845985,
+      "tags": {
+        "addr:city": "Bengaluru",
+        "addr:housenumber": "303/A-38",
+        "addr:neighbourhood": "4th Block, 5th Block Jayanagar",
+        "addr:postcode": "560041",
+        "addr:state": "Karnataka",
+        "addr:street": "10th Main Road",
+        "amenity": "cafe",
+        "brand": "Blue Tokai Coffee Roasters",
+        "contact:website": "https://bluetokaicoffee.com/",
+        "name": "Blue Tokai Coffee Roasters",
+        "name:en": "Blue Tokai Coffee Roasters",
+        "opening_hours": "Mo-Su 08:00-23:00",
+        "outdoor_seating": "no",
+        "parking": "yes",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "payment:upi": "yes",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6542893133,
+      "lat": 13.0112702,
+      "lon": 77.5556794,
+      "tags": {
+        "addr:city": "Bangalore",
+        "addr:floor": "UG",
+        "addr:housename": "Upper Ground Floor, Orion Mall",
+        "addr:housenumber": "L1",
+        "addr:street": "Dr. Rajkumar Road",
+        "amenity": "cafe",
+        "check_date": "2024-01-09",
+        "contact:phone": "+91 8884457293",
+        "level": "1",
+        "name": "Hatti Kaapi",
+        "name:kn": "ಹಟ್ಟಿ ಕಾಫಿ",
+        "outdoor_seating": "yes",
+        "takeaway": "yes",
+        "website": "www.hattikaapi.in",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "way",
+      "id": 28086224,
+      "center": {
+        "lat": 12.9149524,
+        "lon": 77.6070156
+      },
+      "nodes": [
+        308452814,
+        308452815,
+        308452816,
+        308452817,
+        308452814
+      ],
+      "tags": {
+        "leisure": "park",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 5665654,
+      "center": {
+        "lat": 12.9678035,
+        "lon": 77.6513279
+      },
+      "members": [
+        {
+          "type": "way",
+          "ref": 380428360,
+          "role": "outer"
+        },
+        {
+          "type": "way",
+          "ref": 380428361,
+          "role": "outer"
+        }
+      ],
+      "tags": {
+        "leisure": "park",
+        "name": "Chi. Udayashankar Children's Park",
+        "type": "multipolygon"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1184210770,
+      "lat": 13.014365,
+      "lon": 77.5716116,
+      "tags": {
+        "ele": "942.931641",
+        "leisure": "garden",
+        "name": "Medicinal Plant Garden"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4294272999,
+      "lat": 12.9808556,
+      "lon": 77.6022435,
+      "tags": {
+        "fee": "no",
+        "name": "Sree Balaji Art Gallery",
+        "tourism": "gallery"
+      }
+    },
+    {
+      "type": "node",
+      "id": 574314073,
+      "lat": 13.0067586,
+      "lon": 77.5785939,
+      "tags": {
+        "artwork_type": "statue",
+        "historic": "monument",
+        "name": "Shivaji Statue",
+        "name:kn": "ಶಿವಾಜಿ ಪ್ರತಿಮೆ",
+        "tourism": "artwork"
+      }
+    },
+    {
+      "type": "node",
+      "id": 456039716,
+      "lat": 12.9931208,
+      "lon": 77.5710734,
+      "tags": {
+        "addr:street": "Sampige Road",
+        "amenity": "cinema",
+        "name": "Sampige Theatre",
+        "name:kn": "ಸಂಪಿಗೆ"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3412399008,
+      "lat": 12.9893375,
+      "lon": 77.5561073,
+      "tags": {
+        "amenity": "library",
+        "name": "Just Books Lending Library",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1387516391,
+      "lat": 12.9803877,
+      "lon": 77.6046163,
+      "tags": {
+        "addr:city": "Bangalore",
+        "addr:street": "Infantry Road",
+        "name": "Gem Plaza",
+        "shop": "mall"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1026441558,
+      "lat": 13.0120006,
+      "lon": 77.5444168,
+      "tags": {
+        "leisure": "swimming_pool",
+        "name": "MahaLakshmi Layout CorporationSwimming Pool",
+        "name:kn": "ಮಹಾಲಕ್ಷ್ಮೀ ಲೇಔಟ್ ಕಾರ್ಪೋರೇಷನ್ ಈಜುಕೋಳ",
+        "sport": "swimming"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 20071915,
+      "center": {
+        "lat": 12.9752389,
+        "lon": 77.6062884
+      },
+      "members": [
+        {
+          "type": "way",
+          "ref": 327534046,
+          "role": "outer"
+        },
+        {
+          "type": "way",
+          "ref": 1466372649,
+          "role": "inner"
+        }
+      ],
+      "tags": {
+        "addr:city": "Bengaluru",
+        "addr:housenumber": "74",
+        "addr:postcode": "560001",
+        "addr:street": "Mahatma Gandhi Road, Haridevpur, Shanthala Nagar, Ashok Nagar",
+        "brand": "Higginbotham's",
+        "brand:wikidata": "Q1572944",
+        "building": "commercial",
+        "building:levels": "2",
+        "internet_access": "no",
+        "name": "Higginbotham's",
+        "name:kn": "ಹಿಗ್ಗಿನ್ ಬೊಥಮ್ಸ್",
+        "opening_hours": "Mo-Su 10:00-21:00",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "phone": "080 25586574",
+        "shop": "books",
+        "start_date": "1897",
+        "type": "multipolygon",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6594341985,
+      "lat": 12.9873463,
+      "lon": 77.5959886,
+      "tags": {
+        "addr:city": "Bengaluru",
+        "addr:country": "IN",
+        "addr:housenumber": "7/1",
+        "addr:postcode": "560052",
+        "addr:street": "Edward Road",
+        "amenity": "cafe",
+        "contact:instagram": "champacabooks",
+        "email": "hello@champaca.in",
+        "level": "1",
+        "name": "Champaca Bookstore, Library & Cafe",
+        "opening_hours": "Tu-Su 11:00-19:00",
+        "phone": "+91 93536 08989",
+        "shop": "books",
+        "website": "https://www.champaca.in/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12468378369,
+      "lat": 12.9453987,
+      "lon": 77.6196691,
+      "tags": {
+        "amenity": "restaurant",
+        "brand": "Dave & Buster's",
+        "brand:wikidata": "Q5228205",
+        "cuisine": "american",
+        "leisure": "amusement_arcade",
+        "name": "Dave & Buster's"
+      }
+    },
+    {
+      "type": "way",
+      "id": 15802464,
+      "center": {
+        "lat": 12.9488929,
+        "lon": 77.5866794
+      },
+      "nodes": [
+        1836940186,
+        3425236890,
+        1836940192,
+        4128225389,
+        1836940206,
+        4128225392,
+        1836940209,
+        1836940261,
+        1836940285,
+        1836940286,
+        1836940290,
+        248525404,
+        13153859608,
+        13153859607,
+        248525403,
+        248525415,
+        1836940267,
+        1836940266,
+        1836940249,
+        1836940246,
+        1836940239,
+        2405794813,
+        2405794812,
+        1836940237,
+        1836940242,
+        1836940238,
+        14205602303,
+        1446581016,
+        1446581017,
+        1836940210,
+        1836940196,
+        14205602523,
+        1836940190,
+        1836940185,
+        1836940175,
+        2405794917,
+        1836940162,
+        2405794900,
+        1836940158,
+        1836940156,
+        2405794888,
+        2405794895,
+        2405794896,
+        2405794894,
+        2405794887,
+        2405825651,
+        2405825650,
+        2405794882,
+        1836940154,
+        1836940147,
+        3416394768,
+        1836940145,
+        1836983460,
+        1836940142,
+        1836940139,
+        2405794815,
+        2405794818,
+        2405825518,
+        2405825517,
+        1836940140,
+        1836940138,
+        1836940141,
+        2405825627,
+        2405825626,
+        2405825647,
+        2405825648,
+        2405825686,
+        2405825685,
+        2405825727,
+        1836940183,
+        3425236881,
+        1836940186
+      ],
+      "tags": {
+        "leisure": "park",
+        "name": "Lalbagh Botanical Gardens",
+        "name:en": "Lalbagh Botanical Gardens",
+        "name:kn": "ಲಾಲ್‌ಬಾಗ್ ಸಸ್ಯೋದ್ಯಾನ",
+        "name:te": "లాల్‌బాగ్ వృక్షశాస్త్ర ఉద్యానవనం",
+        "tourism": "attraction",
+        "wikidata": "Q200711",
+        "wikimedia_commons": "Category:Lalbagh Botanical Garden",
+        "wikipedia": "en:Lal Bagh"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9759746780,
+      "lat": 13.0068,
+      "lon": 77.5825497,
+      "tags": {
+        "addr:city": "Bangalore",
+        "addr:country": "IN",
+        "addr:housenumber": "269",
+        "addr:postcode": "560080",
+        "addr:street": "17th Cross Road",
+        "addr:suburb": "Sadashivanagara",
+        "amenity": "arts_centre",
+        "contact:facebook": "peepletree",
+        "contact:instagram": "peepletree",
+        "fee": "no",
+        "name": "Peepletree",
+        "tourism": "gallery",
+        "website": "http://www.peepletree.in/"
+      }
+    }
+  ]
+}

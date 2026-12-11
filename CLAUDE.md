@@ -18,6 +18,7 @@
 - API checks: `cd apps/api && uv run ruff check . ../../db/migrations && uv run pytest`
 - Ingestion checks: `cd ingestion && uv run ruff check . && uv run pytest`
 - Fetch OSM (from repo root): `uv run --project ingestion python -m ingestion.fetch osm`
+- Transform dry run (from repo root): `uv run --project ingestion python -m ingestion.transform osm`
 - Run web: `cd apps/web && npm run dev` (http://localhost:3000)
 - Run API: `cd apps/api && uv run uvicorn app.main:app --reload --port 8000`
 - DB: `docker compose up -d db` (Docker Desktop must be running). Host port is 5433, not 5432.

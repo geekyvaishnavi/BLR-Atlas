@@ -135,17 +135,20 @@ class PlaceAmenity(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"))
     amenity: Mapped[str] = mapped_column(Text)  # e.g. "outdoor_seating", "cuisine"
-    value: Mapped[str] = mapped_column(Text)  # source value as-is, e.g. "yes", "south_indian"
+    # Source value as-is, e.g. "yes", "south_indian". Multi-value tags such as
+    # OSM cuisine=indian;chinese are stored one row per value.
+    value: Mapped[str] = mapped_column(Text)
     source: Mapped[str] = mapped_column(Text)
-    # True only when the source itself states the fact (PRODUCT.md §5.4: Wi-Fi
-    # "only when verified or sourced"). Never set from inference.
+    # Every row is *sourced* (it comes from `source`). `verified` is True only
+    # when we have checked the fact ourselves; all imported data is False
+    # (PRODUCT.md §5.4 Wi-Fi "only when verified or sourced"; ingestion/README.md Q7).
     verified: Mapped[bool] = mapped_column(Boolean, server_default="false")
 
     place: Mapped[Place] = relationship(back_populates="amenities")
 
     __table_args__ = (
         # Also serves as the index for place_id lookups (leading column).
-        UniqueConstraint("place_id", "amenity", "source"),
+        UniqueConstraint("place_id", "amenity", "value", "source"),
         Index("ix_place_amenities_amenity_value", "amenity", "value"),
     )
 

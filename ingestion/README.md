@@ -126,8 +126,8 @@ Approved 2026-12-11: every **(recommended)** option below was accepted.
 | Q4 | `tourism=attraction`: **included** (spot-check in Phase 3) |
 | Q5 | Shopping = malls, department stores, marketplaces **only** |
 | Q6 | `tourism=gallery` → **museum**, subcategory `gallery` |
-| Q7 | OSM tags count as *sourced*; all OSM amenities stored with `verified=false`. Fix the `PlaceAmenity.verified` comment in 3c. |
-| Q8 | **Split** multi-value `cuisine` into one row per cuisine; add a migration changing the unique constraint to `(place_id, amenity, value, source)` in 3c. |
+| Q7 | OSM tags count as *sourced*; all OSM amenities stored with `verified=false`. Done in 3c: comment fixed in `apps/api/app/models.py`. |
+| Q8 | **Split** multi-value `cuisine` into one row per cuisine. Done in 3c: migration `0002_amenity_value_unique`. |
 
 The original questions, kept for context:
 
@@ -197,3 +197,24 @@ cd ingestion && uv run ruff check . && uv run pytest
   `Retry-After`) on 429/502/503/504, network errors, and `runtime error`
   remarks (Overpass returns those with HTTP 200 and partial data).
 - Set `OVERPASS_URL` to use another Overpass instance.
+
+## 9. Transform (Phase 3c)
+
+```bash
+# Dry run over the latest complete cached run: prints counts, writes nothing.
+uv run --project ingestion python -m ingestion.transform osm
+
+# Refresh test fixtures from the latest run (real elements, copied unchanged).
+uv run --project ingestion python -m ingestion.tools.extract_fixtures
+```
+
+- `ingestion/mapping.py` holds the §4/§5 rules as data. The fetcher builds its
+  Overpass queries from it and the transform matches against it, so the two
+  can't drift apart.
+- `ingestion/transform/osm.py` is pure: raw element → `PlaceRecord` (with
+  `AmenityRecord`s) or a `Skip` reason (`no_category`, `no_name`,
+  `no_coordinates`, `outside_bbox`). Elements found in several category files
+  are kept once; their category comes from precedence, not the file.
+- `ingestion/fixtures/osm_elements.json`: 25 real elements chosen for the cases
+  they cover (listed in `tools/extract_fixtures.py`). © OpenStreetMap
+  contributors, ODbL.

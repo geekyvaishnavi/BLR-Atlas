@@ -24,6 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from ingestion.config import BENGALURU_BBOX, CACHE_DIR, BBox
+from ingestion.mapping import CATEGORY_RULES, NON_PUBLIC_ACCESS, Rule
 
 DEFAULT_ENDPOINT = "https://overpass-api.de/api/interpreter"
 USER_AGENT = "BLRAtlas-ingestion/0.1 (open-data map of Bengaluru places)"
@@ -33,41 +34,31 @@ MAX_ATTEMPTS = 5
 PAUSE_BETWEEN_REQUESTS_S = 2.0
 RETRYABLE_STATUS = frozenset({429, 502, 503, 504})
 
-# Gardens and swimming pools are mostly private in Bengaluru (README §4).
-# In Overpass, ["access"!~...] also matches elements with no access tag.
-_PUBLIC = '["access"!~"^(private|no)$"]'
 
-# Overpass tag filters per category, from ingestion/README.md §4. Change the
-# README first; this table must match it.
-CATEGORY_SELECTORS: dict[str, tuple[str, ...]] = {
-    "cafe": ('["amenity"="cafe"]',),
-    "restaurant": ('["amenity"~"^(restaurant|fast_food|food_court)$"]',),
-    "park": (
-        '["leisure"="park"]',
-        '["leisure"="garden"]' + _PUBLIC,
-    ),
-    "bookstore": ('["shop"="books"]',),
-    "library": ('["amenity"="library"]',),
-    "attraction": (
-        '["tourism"~"^(attraction|viewpoint|zoo)$"]',
-        '["historic"~"^(monument|fort|castle)$"]',
-    ),
-    "shopping": (
-        '["shop"~"^(mall|department_store)$"]',
-        '["amenity"="marketplace"]',
-    ),
-    "museum": ('["tourism"~"^(museum|gallery)$"]',),
-    "entertainment": (
-        '["amenity"~"^(cinema|theatre|arts_centre)$"]',
-        '["leisure"~"^(bowling_alley|amusement_arcade)$"]',
-        '["tourism"="theme_park"]',
-    ),
-    "sports": (
-        '["leisure"~"^(sports_centre|fitness_centre|stadium|golf_course|pitch)$"]',
-        '["leisure"="swimming_pool"]' + _PUBLIC,
-        '["sport"="climbing"]',
-    ),
-}
+def selector(rule: Rule) -> str:
+    """Overpass tag filter equivalent to Rule.match.
+
+    In Overpass, ["access"!~...] also matches elements with no access tag.
+    """
+    values = rule.values
+    if len(values) == 1:
+        ql = f'["{rule.key}"="{values[0]}"]'
+    else:
+        ql = f'["{rule.key}"~"^({"|".join(values)})$"]'
+    if rule.public_only:
+        ql += f'["access"!~"^({"|".join(NON_PUBLIC_ACCESS)})$"]'
+    return ql
+
+
+def _selectors_by_category() -> dict[str, tuple[str, ...]]:
+    grouped: dict[str, list[str]] = {}
+    for rule in CATEGORY_RULES:
+        grouped.setdefault(rule.category, []).append(selector(rule))
+    return {category: tuple(selectors) for category, selectors in grouped.items()}
+
+
+# Overpass tag filters per category, built from ingestion/mapping.py (README §4).
+CATEGORY_SELECTORS: dict[str, tuple[str, ...]] = _selectors_by_category()
 
 
 class OverpassError(RuntimeError):
