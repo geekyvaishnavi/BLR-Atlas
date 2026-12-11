@@ -1,0 +1,155 @@
+"""Response models. Missing data is null, never a placeholder; the UI hides it."""
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+# --- /places (GeoJSON) ---------------------------------------------------------
+class PointGeometry(BaseModel):
+    type: Literal["Point"] = "Point"
+    coordinates: tuple[float, float] = Field(description="[longitude, latitude]")
+
+
+class PlaceFeatureProperties(BaseModel):
+    id: int
+    name: str
+    category: str
+
+
+class PlaceFeature(BaseModel):
+    type: Literal["Feature"] = "Feature"
+    id: int
+    geometry: PointGeometry
+    properties: PlaceFeatureProperties
+
+
+class PlaceFeatureCollection(BaseModel):
+    type: Literal["FeatureCollection"] = "FeatureCollection"
+    features: list[PlaceFeature]
+    truncated: bool = Field(description="True if more places matched than `limit`.")
+
+
+# --- /places/{id} ----------------------------------------------------------------
+class Amenity(BaseModel):
+    amenity: str
+    value: str
+    source: str
+    verified: bool
+
+
+class PlaceImage(BaseModel):
+    image_url: str
+    attribution: str
+    licence: str
+    source: str
+
+
+class PlaceDetail(BaseModel):
+    id: int
+    name: str
+    category: str
+    category_label: str
+    subcategory: str | None
+    description: str | None
+    address: str | None
+    locality: str | None
+    latitude: float
+    longitude: float
+    website: str | None
+    phone: str | None
+    opening_hours: str | None = Field(description="Raw OSM opening_hours syntax.")
+    amenities: list[Amenity]
+    images: list[PlaceImage]
+    source: str
+    source_id: str
+    source_url: str
+    licence: str
+    attribution: str
+    last_updated: datetime
+
+
+# --- /search -------------------------------------------------------------------------
+class PlaceSuggestion(BaseModel):
+    id: int
+    name: str
+    category: str
+    address: str | None
+    locality: str | None
+    latitude: float
+    longitude: float
+
+
+class LocalitySuggestion(BaseModel):
+    slug: str
+    name: str
+
+
+class CategorySuggestion(BaseModel):
+    id: str
+    label: str
+
+
+class SearchResults(BaseModel):
+    query: str
+    places: list[PlaceSuggestion]
+    localities: list[LocalitySuggestion]
+    categories: list[CategorySuggestion]
+
+
+# --- /localities ----------------------------------------------------------------------
+class CategoryCount(BaseModel):
+    category: str
+    label: str
+    count: int
+
+
+class LocalitySummary(BaseModel):
+    slug: str
+    name: str
+    has_boundary: bool
+    place_count: int
+
+
+class LocalityDetail(BaseModel):
+    slug: str
+    name: str
+    source: str
+    bbox: tuple[float, float, float, float] | None = Field(
+        description="[west, south, east, north] of the boundary, if there is one."
+    )
+    place_count: int
+    category_counts: list[CategoryCount]
+
+
+# --- /meta ----------------------------------------------------------------------------
+class FilterOption(BaseModel):
+    key: str
+    label: str
+    categories: list[str]
+    count: int = Field(description="Places in the requested categories that match.")
+
+
+class CuisineOption(BaseModel):
+    value: str
+    count: int
+
+
+class AvailableFilters(BaseModel):
+    categories: list[str]
+    filters: list[FilterOption]
+    cuisines: list[CuisineOption]
+
+
+class ImportInfo(BaseModel):
+    imported_at: datetime
+    finished_at: datetime | None
+
+
+class SourceInfo(BaseModel):
+    source: str
+    licence: str
+    attribution: str
+    place_count: int
+    last_import: ImportInfo | None

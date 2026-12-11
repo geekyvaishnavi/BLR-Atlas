@@ -39,3 +39,14 @@ def test_initial_migration_matches_models() -> None:
         BENGALURU_BBOX.west,
         BENGALURU_BBOX.east,
     )
+
+
+def test_web_category_labels_match_api() -> None:
+    from app.catalog import CATEGORY_LABELS
+
+    web = dict(
+        re.findall(
+            r'\{\s*id:\s*"([a-z_]+)",\s*label:\s*"([^"]+)"', Path(WEB_CATEGORIES).read_text()
+        )
+    )
+    assert web == CATEGORY_LABELS

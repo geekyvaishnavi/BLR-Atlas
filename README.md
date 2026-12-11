@@ -49,6 +49,28 @@ cd apps/api && uv run ruff check . ../../db/migrations && uv run pytest
 cd ingestion && uv run ruff check . && uv run pytest
 ```
 
+## API
+
+Read-only FastAPI app (`apps/api`). Interactive docs at http://localhost:8000/docs.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /places?bbox=w,s,e,n&categories=&locality=&amenities=&cuisine=&limit=` | GeoJSON points (id, name, category) |
+| `GET /places/{id}` | Full detail with amenities, images, source, licence, attribution |
+| `GET /search?q=` | Up to 10 suggestions: categories, localities, places |
+| `GET /localities`, `GET /localities/{slug}` | Localities and category counts (filled in Phase 9) |
+| `GET /meta/filters?categories=` | Filters that have data for those categories, plus cuisines |
+| `GET /meta/sources` | Sources, licences, last successful import |
+
+API tests use a separate `blr_atlas_test` database (created and migrated automatically) seeded with real places from `apps/api/tests/fixtures/places.json`. Refresh that file after a new import with `cd apps/api && uv run python -m scripts.export_test_fixture`.
+
+After changing the API, regenerate the web types (a test fails if you forget):
+
+```bash
+cd apps/api && uv run python -m app.openapi_export
+cd apps/web && npm run gen:api
+```
+
 ## Database
 
 ```bash

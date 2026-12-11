@@ -1,0 +1,147 @@
+"""/places and /places/{id}, against real fixture places."""
+
+import pytest
+
+from app.catalog import FILTERS_BY_KEY
+
+pytestmark = pytest.mark.usefixtures("database")
+
+
+def by_source_id(fixture_places, sid):
+    return next(p for p in fixture_places if p["source_id"] == sid)
+
+
+def names(response) -> set[str]:
+    return {f["properties"]["name"] for f in response.json()["features"]}
+
+
+def ids_for(client, **params) -> set[int]:
+    return {f["id"] for f in client.get("/places", params=params).json()["features"]}
+
+
+def has(place, amenity, values) -> bool:
+    return any(a["amenity"] == amenity and a["value"] in values for a in place["amenities"])
+
+
+def test_returns_geojson_for_all_places(client, fixture_places):
+    response = client.get("/places")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["type"] == "FeatureCollection"
+    assert body["truncated"] is False
+    assert len(body["features"]) == len(fixture_places)
+
+    feature = body["features"][0]
+    assert feature["type"] == "Feature"
+    assert feature["geometry"]["type"] == "Point"
+    assert set(feature["properties"]) == {"id", "name", "category"}
+    assert feature["id"] == feature["properties"]["id"]
+
+
+def test_coordinates_are_lng_lat(client, fixture_places):
+    lalbagh = by_source_id(fixture_places, "way/15802464")
+    feature = next(
+        f
+        for f in client.get("/places").json()["features"]
+        if f["properties"]["name"] == lalbagh["name"]
+    )
+    assert feature["geometry"]["coordinates"] == [lalbagh["longitude"], lalbagh["latitude"]]
+
+
+def test_bbox_filter(client, fixture_places):
+    p = by_source_id(fixture_places, "way/15802464")
+    d = 0.001
+    bbox = f"{p['longitude'] - d},{p['latitude'] - d},{p['longitude'] + d},{p['latitude'] + d}"
+    assert names(client.get("/places", params={"bbox": bbox})) == {p["name"]}
+
+
+def test_category_filter(client, fixture_places):
+    expected = {p["source_id"] for p in fixture_places if p["category"] in ("cafe", "park")}
+    response = client.get("/places", params={"categories": "cafe,park"})
+    assert len(response.json()["features"]) == len(expected)
+    assert {f["properties"]["category"] for f in response.json()["features"]} == {"cafe", "park"}
+
+
+@pytest.mark.parametrize("keys", [["wifi"], ["outdoor_seating"], ["outdoor_seating", "takeaway"]])
+def test_amenity_filters_all_must_match(client, fixture_places, keys):
+    expected = [
+        p
+        for p in fixture_places
+        if all(has(p, FILTERS_BY_KEY[k].amenity, FILTERS_BY_KEY[k].values) for k in keys)
+    ]
+    assert expected, "fixture should cover this filter"
+    response = client.get("/places", params={"amenities": ",".join(keys)})
+    assert len(response.json()["features"]) == len(expected)
+
+
+def test_cuisine_filter_any_may_match(client, fixture_places):
+    expected = {p["name"] for p in fixture_places if has(p, "cuisine", ("chinese", "pizza"))}
+    assert names(client.get("/places", params={"cuisine": "chinese,pizza"})) == expected
+
+
+def test_limit_sets_truncated(client):
+    body = client.get("/places", params={"limit": 3}).json()
+    assert len(body["features"]) == 3
+    assert body["truncated"] is True
+
+
+@pytest.mark.parametrize(
+    ("params", "status"),
+    [
+        ({"categories": "pub"}, 422),
+        ({"amenities": "free_beer"}, 422),
+        ({"bbox": "1,2,3"}, 422),
+        ({"bbox": "a,b,c,d"}, 422),
+        ({"bbox": "77.7,12.9,77.6,13.0"}, 422),  # west > east
+        ({"limit": 0}, 422),
+        ({"locality": "nowhere"}, 404),
+    ],
+)
+def test_bad_parameters(client, params, status):
+    assert client.get("/places", params=params).status_code == status
+
+
+def test_detail_matches_source_and_keeps_attribution(client, fixture_places):
+    p = by_source_id(fixture_places, "node/663568572")
+    # Two fixture places are called "Cafe Coffee Day"; only this one has Wi-Fi.
+    (place_id,) = ids_for(client, amenities="wifi")
+    body = client.get(f"/places/{place_id}").json()
+    for key in (
+        "name",
+        "category",
+        "subcategory",
+        "address",
+        "latitude",
+        "longitude",
+        "source",
+        "source_id",
+        "source_url",
+        "licence",
+        "attribution",
+    ):
+        assert body[key] == p[key], key
+    assert body["category_label"] == "Cafes"
+    assert body["last_updated"].startswith("2026-12-11T12:00:00")
+    assert {(a["amenity"], a["value"]) for a in body["amenities"]} == {
+        (a["amenity"], a["value"]) for a in p["amenities"]
+    }
+    assert all(a["source"] == "osm" and a["verified"] is False for a in body["amenities"])
+    assert body["images"] == []
+
+
+def test_detail_missing_fields_are_null_not_placeholders(client, fixture_places):
+    p = by_source_id(fixture_places, "node/247974102")  # sparse real place
+    place_id = next(
+        f["id"]
+        for f in client.get("/places").json()["features"]
+        if f["properties"]["name"] == p["name"]
+    )
+    body = client.get(f"/places/{place_id}").json()
+    for key in ("website", "phone", "opening_hours", "description", "locality"):
+        assert body[key] == p[key], key
+    assert None in (body["website"], body["phone"], body["opening_hours"])
+    assert "N/A" not in str(body)
+
+
+def test_detail_not_found(client):
+    assert client.get("/places/999999999").status_code == 404

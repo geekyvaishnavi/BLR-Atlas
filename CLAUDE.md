@@ -20,6 +20,7 @@
 - Fetch OSM (from repo root): `uv run --project ingestion python -m ingestion.fetch osm`
 - Transform dry run (from repo root): `uv run --project ingestion python -m ingestion.transform osm`
 - Load into DB (from repo root, DB running): `uv run --project ingestion python -m ingestion.load osm`
+- After API changes: `cd apps/api && uv run python -m app.openapi_export && cd ../web && npm run gen:api`
 - Run web: `cd apps/web && npm run dev` (http://localhost:3000)
 - Run API: `cd apps/api && uv run uvicorn app.main:app --reload --port 8000`
 - DB: `docker compose up -d db` (Docker Desktop must be running). Host port is 5433, not 5432.

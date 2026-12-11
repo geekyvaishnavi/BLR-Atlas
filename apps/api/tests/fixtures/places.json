@@ -1,0 +1,624 @@
+{
+  "description": "Real places loaded from OSM by the ingestion pipeline.",
+  "licence": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "places": [
+    {
+      "source": "osm",
+      "source_id": "node/1026441558",
+      "source_url": "https://www.openstreetmap.org/node/1026441558",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "MahaLakshmi Layout CorporationSwimming Pool",
+      "category": "sports",
+      "subcategory": "swimming_pool",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 13.0120006,
+      "longitude": 77.5444168,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": []
+    },
+    {
+      "source": "osm",
+      "source_id": "node/11277885674",
+      "source_url": "https://www.openstreetmap.org/node/11277885674",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Blue Tokai Coffee Roasters",
+      "category": "cafe",
+      "subcategory": "cafe",
+      "description": null,
+      "address": "303/A-38, 10th Main Road, Bengaluru, 560041",
+      "locality": null,
+      "latitude": 12.9223701,
+      "longitude": 77.5845985,
+      "website": "https://bluetokaicoffee.com/",
+      "phone": null,
+      "opening_hours": "Mo-Su 08:00-23:00",
+      "amenities": [
+        {
+          "amenity": "outdoor_seating",
+          "value": "no",
+          "source": "osm"
+        },
+        {
+          "amenity": "wheelchair",
+          "value": "limited",
+          "source": "osm"
+        }
+      ]
+    },
+    {
+      "source": "osm",
+      "source_id": "node/1184210770",
+      "source_url": "https://www.openstreetmap.org/node/1184210770",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Medicinal Plant Garden",
+      "category": "park",
+      "subcategory": "garden",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 13.014365,
+      "longitude": 77.5716116,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": []
+    },
+    {
+      "source": "osm",
+      "source_id": "node/12468378369",
+      "source_url": "https://www.openstreetmap.org/node/12468378369",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Dave & Buster's",
+      "category": "restaurant",
+      "subcategory": "restaurant",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 12.9453987,
+      "longitude": 77.6196691,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": [
+        {
+          "amenity": "cuisine",
+          "value": "american",
+          "source": "osm"
+        }
+      ]
+    },
+    {
+      "source": "osm",
+      "source_id": "node/1386045373",
+      "source_url": "https://www.openstreetmap.org/node/1386045373",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Cafe Coffee Day",
+      "category": "cafe",
+      "subcategory": "cafe",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 12.9689452,
+      "longitude": 77.7008732,
+      "website": null,
+      "phone": null,
+      "opening_hours": "Mo-Su 08:00-24:00",
+      "amenities": [
+        {
+          "amenity": "cuisine",
+          "value": "coffee_shop",
+          "source": "osm"
+        },
+        {
+          "amenity": "diet_vegetarian",
+          "value": "yes",
+          "source": "osm"
+        },
+        {
+          "amenity": "outdoor_seating",
+          "value": "yes",
+          "source": "osm"
+        },
+        {
+          "amenity": "takeaway",
+          "value": "yes",
+          "source": "osm"
+        },
+        {
+          "amenity": "wheelchair",
+          "value": "no",
+          "source": "osm"
+        }
+      ]
+    },
+    {
+      "source": "osm",
+      "source_id": "node/1387516391",
+      "source_url": "https://www.openstreetmap.org/node/1387516391",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Gem Plaza",
+      "category": "shopping",
+      "subcategory": "mall",
+      "description": null,
+      "address": "Infantry Road, Bangalore",
+      "locality": null,
+      "latitude": 12.9803877,
+      "longitude": 77.6046163,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": []
+    },
+    {
+      "source": "osm",
+      "source_id": "node/14318364019",
+      "source_url": "https://www.openstreetmap.org/node/14318364019",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Lazeez Biryani",
+      "category": "restaurant",
+      "subcategory": "restaurant",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 12.9138264,
+      "longitude": 77.6096864,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": [
+        {
+          "amenity": "cuisine",
+          "value": "chinese",
+          "source": "osm"
+        },
+        {
+          "amenity": "cuisine",
+          "value": "indian",
+          "source": "osm"
+        }
+      ]
+    },
+    {
+      "source": "osm",
+      "source_id": "node/247974102",
+      "source_url": "https://www.openstreetmap.org/node/247974102",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Athicas Canteen",
+      "category": "restaurant",
+      "subcategory": "fast_food",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 12.894213,
+      "longitude": 77.6025681,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": []
+    },
+    {
+      "source": "osm",
+      "source_id": "node/3198533405",
+      "source_url": "https://www.openstreetmap.org/node/3198533405",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Lou Han",
+      "category": "restaurant",
+      "subcategory": "restaurant",
+      "description": null,
+      "address": "666, 13th Cross, Bangalore, 560102",
+      "locality": null,
+      "latitude": 12.9159911,
+      "longitude": 77.6513702,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": [
+        {
+          "amenity": "cuisine",
+          "value": "chinese",
+          "source": "osm"
+        },
+        {
+          "amenity": "cuisine",
+          "value": "thai",
+          "source": "osm"
+        },
+        {
+          "amenity": "diet_vegetarian",
+          "value": "yes",
+          "source": "osm"
+        }
+      ]
+    },
+    {
+      "source": "osm",
+      "source_id": "node/3412399008",
+      "source_url": "https://www.openstreetmap.org/node/3412399008",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Just Books Lending Library",
+      "category": "library",
+      "subcategory": "library",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 12.9893375,
+      "longitude": 77.5561073,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": [
+        {
+          "amenity": "wheelchair",
+          "value": "no",
+          "source": "osm"
+        }
+      ]
+    },
+    {
+      "source": "osm",
+      "source_id": "node/4294272999",
+      "source_url": "https://www.openstreetmap.org/node/4294272999",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Sree Balaji Art Gallery",
+      "category": "museum",
+      "subcategory": "gallery",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 12.9808556,
+      "longitude": 77.6022435,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": []
+    },
+    {
+      "source": "osm",
+      "source_id": "node/456039716",
+      "source_url": "https://www.openstreetmap.org/node/456039716",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Sampige Theatre",
+      "category": "entertainment",
+      "subcategory": "cinema",
+      "description": null,
+      "address": "Sampige Road",
+      "locality": null,
+      "latitude": 12.9931208,
+      "longitude": 77.5710734,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": []
+    },
+    {
+      "source": "osm",
+      "source_id": "node/574314073",
+      "source_url": "https://www.openstreetmap.org/node/574314073",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Shivaji Statue",
+      "category": "attraction",
+      "subcategory": "monument",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 13.0067586,
+      "longitude": 77.5785939,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": []
+    },
+    {
+      "source": "osm",
+      "source_id": "node/6076100927",
+      "source_url": "https://www.openstreetmap.org/node/6076100927",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Udupi Saviruchi",
+      "category": "cafe",
+      "subcategory": "cafe",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 12.921855,
+      "longitude": 77.6719953,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": []
+    },
+    {
+      "source": "osm",
+      "source_id": "node/621235471",
+      "source_url": "https://www.openstreetmap.org/node/621235471",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Shanthi Sagar",
+      "category": "cafe",
+      "subcategory": "cafe",
+      "description": null,
+      "address": "Devasandra Circle",
+      "locality": null,
+      "latitude": 13.0369119,
+      "longitude": 77.5659032,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": []
+    },
+    {
+      "source": "osm",
+      "source_id": "node/628901926",
+      "source_url": "https://www.openstreetmap.org/node/628901926",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "The Bay",
+      "category": "restaurant",
+      "subcategory": "food_court",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 12.9939354,
+      "longitude": 77.6609577,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": [
+        {
+          "amenity": "outdoor_seating",
+          "value": "no",
+          "source": "osm"
+        },
+        {
+          "amenity": "wheelchair",
+          "value": "limited",
+          "source": "osm"
+        }
+      ]
+    },
+    {
+      "source": "osm",
+      "source_id": "node/6542893133",
+      "source_url": "https://www.openstreetmap.org/node/6542893133",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Hatti Kaapi",
+      "category": "cafe",
+      "subcategory": "cafe",
+      "description": null,
+      "address": "L1, Upper Ground Floor, Orion Mall, Dr. Rajkumar Road, Bangalore",
+      "locality": null,
+      "latitude": 13.0112702,
+      "longitude": 77.5556794,
+      "website": "www.hattikaapi.in",
+      "phone": "+91 8884457293",
+      "opening_hours": null,
+      "amenities": [
+        {
+          "amenity": "outdoor_seating",
+          "value": "yes",
+          "source": "osm"
+        },
+        {
+          "amenity": "takeaway",
+          "value": "yes",
+          "source": "osm"
+        },
+        {
+          "amenity": "wheelchair",
+          "value": "yes",
+          "source": "osm"
+        }
+      ]
+    },
+    {
+      "source": "osm",
+      "source_id": "node/6594341985",
+      "source_url": "https://www.openstreetmap.org/node/6594341985",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Champaca Bookstore, Library & Cafe",
+      "category": "bookstore",
+      "subcategory": "books",
+      "description": null,
+      "address": "7/1, Edward Road, Bengaluru, 560052",
+      "locality": null,
+      "latitude": 12.9873463,
+      "longitude": 77.5959886,
+      "website": "https://www.champaca.in/",
+      "phone": "+91 93536 08989",
+      "opening_hours": "Tu-Su 11:00-19:00",
+      "amenities": []
+    },
+    {
+      "source": "osm",
+      "source_id": "node/663568572",
+      "source_url": "https://www.openstreetmap.org/node/663568572",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Cafe Coffee Day",
+      "category": "cafe",
+      "subcategory": "cafe",
+      "description": null,
+      "address": "Lavelle Road, Bangalore",
+      "locality": null,
+      "latitude": 12.9717817,
+      "longitude": 77.5942306,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": [
+        {
+          "amenity": "cuisine",
+          "value": "coffee_shop",
+          "source": "osm"
+        },
+        {
+          "amenity": "internet_access",
+          "value": "wlan",
+          "source": "osm"
+        },
+        {
+          "amenity": "outdoor_seating",
+          "value": "yes",
+          "source": "osm"
+        },
+        {
+          "amenity": "takeaway",
+          "value": "yes",
+          "source": "osm"
+        },
+        {
+          "amenity": "wheelchair",
+          "value": "limited",
+          "source": "osm"
+        }
+      ]
+    },
+    {
+      "source": "osm",
+      "source_id": "node/844423869",
+      "source_url": "https://www.openstreetmap.org/node/844423869",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Pizza Hut",
+      "category": "restaurant",
+      "subcategory": "restaurant",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 12.9590966,
+      "longitude": 77.6544331,
+      "website": null,
+      "phone": null,
+      "opening_hours": "Mo-Su 11:00-23:00",
+      "amenities": [
+        {
+          "amenity": "cuisine",
+          "value": "pizza",
+          "source": "osm"
+        },
+        {
+          "amenity": "diet_vegan",
+          "value": "no",
+          "source": "osm"
+        },
+        {
+          "amenity": "diet_vegetarian",
+          "value": "yes",
+          "source": "osm"
+        },
+        {
+          "amenity": "outdoor_seating",
+          "value": "no",
+          "source": "osm"
+        },
+        {
+          "amenity": "wheelchair",
+          "value": "no",
+          "source": "osm"
+        }
+      ]
+    },
+    {
+      "source": "osm",
+      "source_id": "node/9759746780",
+      "source_url": "https://www.openstreetmap.org/node/9759746780",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Peepletree",
+      "category": "museum",
+      "subcategory": "gallery",
+      "description": null,
+      "address": "269, 17th Cross Road, Sadashivanagara, Bangalore, 560080",
+      "locality": null,
+      "latitude": 13.0068,
+      "longitude": 77.5825497,
+      "website": "http://www.peepletree.in/",
+      "phone": null,
+      "opening_hours": null,
+      "amenities": []
+    },
+    {
+      "source": "osm",
+      "source_id": "relation/20071915",
+      "source_url": "https://www.openstreetmap.org/relation/20071915",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Higginbotham's",
+      "category": "bookstore",
+      "subcategory": "books",
+      "description": null,
+      "address": "74, Mahatma Gandhi Road, Haridevpur, Shanthala Nagar, Ashok Nagar, Bengaluru, 560001",
+      "locality": null,
+      "latitude": 12.9752389,
+      "longitude": 77.6062884,
+      "website": null,
+      "phone": "080 25586574",
+      "opening_hours": "Mo-Su 10:00-21:00",
+      "amenities": [
+        {
+          "amenity": "wheelchair",
+          "value": "limited",
+          "source": "osm"
+        }
+      ]
+    },
+    {
+      "source": "osm",
+      "source_id": "relation/5665654",
+      "source_url": "https://www.openstreetmap.org/relation/5665654",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Chi. Udayashankar Children's Park",
+      "category": "park",
+      "subcategory": "park",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 12.9678035,
+      "longitude": 77.6513279,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": []
+    },
+    {
+      "source": "osm",
+      "source_id": "way/15802464",
+      "source_url": "https://www.openstreetmap.org/way/15802464",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "name": "Lalbagh Botanical Gardens",
+      "category": "attraction",
+      "subcategory": "attraction",
+      "description": null,
+      "address": null,
+      "locality": null,
+      "latitude": 12.9488929,
+      "longitude": 77.5866794,
+      "website": null,
+      "phone": null,
+      "opening_hours": null,
+      "amenities": []
+    }
+  ]
+}
