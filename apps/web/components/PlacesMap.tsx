@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { BBox } from "@/lib/api/client";
+import type { MapFocus } from "@/lib/map-focus";
 import { useSelectedCategories } from "@/lib/use-selected-categories";
 import { usePlaceDetail } from "@/lib/use-place-detail";
 import { usePlaces } from "@/lib/use-places";
@@ -17,7 +18,7 @@ import PlaceDetail from "./PlaceDetail";
  * Reads categories and the selected place from the URL, so it must sit
  * inside a <Suspense> boundary.
  */
-export default function PlacesMap() {
+export default function PlacesMap({ focus = null }: { focus?: MapFocus | null }) {
   const [bbox, setBbox] = useState<BBox | null>(null);
   const { selected: categories } = useSelectedCategories();
   const { selectedId, select, clear } = useSelectedPlace();
@@ -38,6 +39,7 @@ export default function PlacesMap() {
           className="absolute inset-0"
           places={places.data}
           selectedPlaceId={selectedId}
+          focus={focus}
           onBoundsChange={setBbox}
           onSelectPlace={select}
         />

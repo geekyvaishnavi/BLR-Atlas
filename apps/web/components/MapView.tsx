@@ -11,6 +11,7 @@ import {
 } from "maplibre-gl";
 import type { BBox } from "@/lib/api/client";
 import type { PlaceFeatureCollection } from "@/lib/api/types";
+import type { MapFocus } from "@/lib/map-focus";
 import {
   BENGALURU_CENTER,
   DEFAULT_ZOOM,
@@ -38,6 +39,8 @@ export type MapViewProps = {
   className?: string;
   places?: PlaceFeatureCollection | null;
   selectedPlaceId?: number | null;
+  /** Move the map here whenever a new focus object arrives. */
+  focus?: MapFocus | null;
   /** Called with the visible bounds once the map is ready and after every move. */
   onBoundsChange?: (bbox: BBox) => void;
   onSelectPlace?: (id: number) => void;
@@ -51,6 +54,7 @@ export default function MapView({
   className,
   places = null,
   selectedPlaceId = null,
+  focus = null,
   onBoundsChange,
   onSelectPlace,
 }: MapViewProps) {
@@ -142,6 +146,29 @@ export default function MapView({
     if (!ready) return;
     mapRef.current?.setFilter(SELECTED_LAYER, selectedFilter(selectedPlaceId));
   }, [ready, selectedPlaceId]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !focus) return;
+    // Respect reduced-motion settings: jump instead of flying.
+    const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (focus.kind === "point") {
+      map.flyTo({
+        center: [focus.longitude, focus.latitude],
+        zoom: Math.max(map.getZoom(), focus.zoom),
+        animate,
+      });
+    } else {
+      const [west, south, east, north] = focus.bbox;
+      map.fitBounds(
+        [
+          [west, south],
+          [east, north],
+        ],
+        { padding: 40, animate },
+      );
+    }
+  }, [ready, focus]);
 
   // MapLibre's CSS forces `position: relative` on the map element (and wins
   // over Tailwind's layered utilities), so position a wrapper, not the map.

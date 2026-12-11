@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { Suspense, useCallback, useState } from "react";
+import type { MapFocus } from "@/lib/map-focus";
 import BottomSheet from "./BottomSheet";
 import CategoryChips, { CategoryChipList } from "./CategoryChips";
 import FilterPanel from "./FilterPanel";
 import FilterSidebar from "./FilterSidebar";
 import Icon from "./Icon";
 import PlacesMap from "./PlacesMap";
-import SearchBar from "./SearchBar";
+import SearchBar, { SearchBarFallback } from "./SearchBar";
 
 /**
  * Map-first layout (PRODUCT.md §9).
@@ -20,6 +21,8 @@ import SearchBar from "./SearchBar";
 export default function AtlasShell() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
+  // Search results ask the map to move; each request is a new object.
+  const [mapFocus, setMapFocus] = useState<MapFocus | null>(null);
 
   const closeFiltersSheet = useCallback(() => setFiltersSheetOpen(false), []);
 
@@ -34,7 +37,14 @@ export default function AtlasShell() {
             <Icon name="pin" className="size-5 text-zinc-900" />
             BLR Atlas
           </Link>
-          <SearchBar className="pointer-events-auto min-w-0 flex-1 md:max-w-xl" />
+          <Suspense
+            fallback={<SearchBarFallback className="pointer-events-auto min-w-0 flex-1 md:max-w-xl" />}
+          >
+            <SearchBar
+              className="pointer-events-auto min-w-0 flex-1 md:max-w-xl"
+              onFocusMap={setMapFocus}
+            />
+          </Suspense>
           <button
             type="button"
             onClick={() => setFiltersSheetOpen(true)}
@@ -59,7 +69,7 @@ export default function AtlasShell() {
         </FilterSidebar>
 
         <Suspense fallback={<main className="relative min-w-0 flex-1 bg-zinc-100" />}>
-          <PlacesMap />
+          <PlacesMap focus={mapFocus} />
         </Suspense>
       </div>
 

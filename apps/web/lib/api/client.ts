@@ -1,6 +1,11 @@
 import type { CategoryId } from "@/lib/categories";
 import { buildHref } from "@/lib/url-state";
-import type { PlaceDetail, PlaceFeatureCollection } from "./types";
+import type {
+  LocalityDetail,
+  PlaceDetail,
+  PlaceFeatureCollection,
+  SearchResults,
+} from "./types";
 
 /** Base URL of the read API. Set NEXT_PUBLIC_API_URL in apps/web/.env.local to override. */
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
@@ -52,4 +57,12 @@ export function fetchPlaces(
 
 export function fetchPlace(id: number, signal?: AbortSignal): Promise<PlaceDetail> {
   return getJson<PlaceDetail>(`/places/${id}`, new URLSearchParams(), signal);
+}
+
+export function fetchSearch(q: string, signal?: AbortSignal): Promise<SearchResults> {
+  return getJson<SearchResults>("/search", new URLSearchParams({ q }), signal);
+}
+
+export function fetchLocality(slug: string, signal?: AbortSignal): Promise<LocalityDetail> {
+  return getJson<LocalityDetail>(`/localities/${encodeURIComponent(slug)}`, new URLSearchParams(), signal);
 }
