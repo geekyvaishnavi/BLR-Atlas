@@ -163,7 +163,15 @@ export default function PlacesMap({ focus = null, onFocusMap }: PlacesMapProps) 
         : null,
     [selectedId, pinLongitude, pinLatitude, pinCategory],
   );
-  const content = <PlaceDetail state={detail.state} onRetry={detail.retry} />;
+  const titleCategory = detailPlace?.category ?? loadedFeature?.properties.category ?? null;
+  const content = (
+    <PlaceDetail
+      state={detail.state}
+      onRetry={detail.retry}
+      title={title}
+      category={titleCategory}
+    />
+  );
   const filtering =
     categories.length > 0 ||
     applied.amenities.length > 0 ||
@@ -208,7 +216,7 @@ export default function PlacesMap({ focus = null, onFocusMap }: PlacesMapProps) 
       <DetailPanel open={selectedId !== null} title={title} onClose={clear}>
         {content}
       </DetailPanel>
-      <BottomSheet open={selectedId !== null} title={title} onClose={clear} className="md:hidden">
+      <BottomSheet open={selectedId !== null} title={title} onClose={clear} className="md:hidden" bare>
         {content}
       </BottomSheet>
     </>

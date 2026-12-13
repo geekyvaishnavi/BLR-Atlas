@@ -25,20 +25,19 @@ import {
   MIN_ZOOM,
 } from "@/lib/map-config";
 import {
-  CLUSTER_LAYER,
   DISTANCE_SOURCE,
+  DOT_HIT_LAYER,
   POINT_LAYER,
   PLACES_SOURCE,
   SELECTED_LAYER,
   SELECTED_SOURCE,
   USER_LOCATION_SOURCE,
   circleData,
-  clusterCountLayer,
-  clusterHaloLayer,
-  clusterLayer,
   distanceFillLayer,
   distanceLineLayer,
   distanceSource,
+  dotHitLayer,
+  dotLayer,
   placesSource,
   pointLayer,
   selectedData,
@@ -72,7 +71,7 @@ export type MapViewProps = {
   /** Your location, drawn as a dot with an accuracy halo. */
   userLocation?: UserPoint | null;
   places?: PlaceFeatureCollection | null;
-  /** Drawn as its own pin, whatever the filters or clusters. */
+  /** Drawn as its own pin, whatever the filters or the loaded area. */
   selectedPlace?: SelectedPoint | null;
   /** Move the map here whenever a new focus object arrives. */
   focus?: MapFocus | null;
@@ -161,15 +160,6 @@ export default function MapView({
         ?.setData(circleData([c.lng, c.lat], radiusRef.current));
     };
 
-    const onClusterClick = async (e: MapLayerMouseEvent) => {
-      const feature = e.features?.[0];
-      if (!feature || feature.geometry.type !== "Point") return;
-      const source = map.getSource<GeoJSONSource>(PLACES_SOURCE);
-      const zoom = await source?.getClusterExpansionZoom(feature.properties.cluster_id as number);
-      if (zoom === undefined) return;
-      map.easeTo({ center: feature.geometry.coordinates as [number, number], zoom });
-    };
-
     const onPointClick = (e: MapLayerMouseEvent) => {
       const id = Number(e.features?.[0]?.properties.id);
       if (Number.isSafeInteger(id)) onSelectPlaceRef.current?.(id);
@@ -222,25 +212,28 @@ export default function MapView({
       map.addLayer(userAccuracyLayer);
       addMarkerImages(map);
       map.addSource(PLACES_SOURCE, placesSource);
-      map.addLayer(clusterHaloLayer);
-      map.addLayer(clusterLayer);
-      map.addLayer(clusterCountLayer);
+      map.addLayer(dotLayer);
+      map.addLayer(dotHitLayer);
       map.addLayer(pointLayer);
       map.addSource(SELECTED_SOURCE, selectedSource);
       map.addLayer(selectedHaloLayer);
       map.addLayer(selectedLayer);
       map.addLayer(userDotLayer);
-      for (const layer of [CLUSTER_LAYER, POINT_LAYER, SELECTED_LAYER]) {
+      // Dots (zoomed out) and badges (close up) act the same: hover names, click opens.
+      const placeLayers = [DOT_HIT_LAYER, POINT_LAYER];
+      for (const layer of [...placeLayers, SELECTED_LAYER]) {
         map.on("mouseenter", layer, setPointer);
         map.on("mouseleave", layer, clearPointer);
       }
-      map.on("click", CLUSTER_LAYER, onClusterClick);
-      map.on("click", POINT_LAYER, onPointClick);
-      if (window.matchMedia("(hover: hover)").matches) {
-        map.on("mousemove", POINT_LAYER, showTooltip);
-        map.on("mouseleave", POINT_LAYER, hideTooltip);
-        map.on("movestart", hideTooltip);
+      const hover = window.matchMedia("(hover: hover)").matches;
+      for (const layer of placeLayers) {
+        map.on("click", layer, onPointClick);
+        if (hover) {
+          map.on("mousemove", layer, showTooltip);
+          map.on("mouseleave", layer, hideTooltip);
+        }
       }
+      if (hover) map.on("movestart", hideTooltip);
       map.on("moveend", reportView);
       map.on("move", () => radiusRef.current && !fixedCentreRef.current && drawCircle());
       setReady(true);

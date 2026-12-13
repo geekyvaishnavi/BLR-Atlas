@@ -32,6 +32,9 @@ export const ICON_PATHS = {
   globe: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M3 12h18", "M12 3c2.5 2.7 2.5 15.3 0 18", "M12 3c-2.5 2.7-2.5 15.3 0 18"],
   phone: ["M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"],
   directions: ["M3 11l18-8-8 18-2-8z"],
+  check: ["M5 12.5l4.5 4.5L19 7.5"],
+  minus: ["M6 12h12"],
+  external: ["M14 4h6v6", "M20 4l-9 9", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"],
 } satisfies Record<CategoryIconName, string[]> & Record<string, string[]>; // every category needs an icon
 
 export type IconName = keyof typeof ICON_PATHS;

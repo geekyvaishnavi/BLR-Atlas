@@ -22,8 +22,9 @@ from app.schemas import (
 router = APIRouter(prefix="/places", tags=["places"])
 
 DEFAULT_LIMIT = 2000
-# Enough for the whole city at once (about 9k places), so clusters are complete.
-MAX_LIMIT = 10000
+# Enough for the whole city at once (about 11k places, with room to grow), so
+# the map never silently drops places when zoomed out.
+MAX_LIMIT = 25000
 MAX_RADIUS_M = 50_000
 
 

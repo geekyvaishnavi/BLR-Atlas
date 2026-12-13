@@ -14,7 +14,8 @@ import { CATEGORIES } from "./categories";
 /** Drawn at 2× so markers stay crisp on high-density screens. */
 const PIXEL_RATIO = 2;
 
-const FALLBACK_COLOR = "#52525b";
+/** For a category the app doesn't know (shouldn't happen, but never draw nothing). */
+export const MARKER_FALLBACK_COLOR = "#52525b";
 const FALLBACK_ICON = ICON_PATHS.pin;
 
 export const markerImageId = (category: string) => `marker-${category}`;
@@ -31,7 +32,7 @@ export const PIN_SIZE = { width: 40, height: 50 };
 export function addMarkerImages(map: MapLibreMap): void {
   const entries: [string, string, readonly string[]][] = [
     ...CATEGORIES.map((c) => [c.id, c.color, ICON_PATHS[c.icon]] as [string, string, readonly string[]]),
-    ["default", FALLBACK_COLOR, FALLBACK_ICON],
+    ["default", MARKER_FALLBACK_COLOR, FALLBACK_ICON],
   ];
   for (const [id, color, icon] of entries) {
     if (!map.hasImage(markerImageId(id))) {

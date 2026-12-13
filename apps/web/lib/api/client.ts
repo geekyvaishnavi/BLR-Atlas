@@ -7,6 +7,7 @@ import type {
   PlaceDetail,
   PlaceFeatureCollection,
   SearchResults,
+  SourceInfo,
 } from "./types";
 
 /** Base URL of the read API. Set NEXT_PUBLIC_API_URL in apps/web/.env.local to override. */
@@ -42,8 +43,8 @@ async function getJson<T>(path: string, params: URLSearchParams, signal?: AbortS
   return (await response.json()) as T;
 }
 
-/** Enough for every place in Bengaluru at once (the API allows up to 10,000). */
-export const PLACES_LIMIT = 10000;
+/** Enough for every place in Bengaluru at once (the API allows up to 25,000). */
+export const PLACES_LIMIT = 25000;
 
 export type PlacesQuery = {
   bbox: BBox;
@@ -95,4 +96,8 @@ export function fetchAvailableFilters(
 
 export function fetchLocalities(signal?: AbortSignal): Promise<LocalitySummary[]> {
   return getJson<LocalitySummary[]>("/localities", new URLSearchParams(), signal);
+}
+
+export function fetchSources(signal?: AbortSignal): Promise<SourceInfo[]> {
+  return getJson<SourceInfo[]>("/meta/sources", new URLSearchParams(), signal);
 }

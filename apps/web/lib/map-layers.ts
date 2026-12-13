@@ -7,13 +7,18 @@ import type {
   SymbolLayerSpecification,
 } from "maplibre-gl";
 import { CATEGORIES } from "./categories";
-import { MARKER_FALLBACK, PIN_FALLBACK, markerImageId, pinImageId } from "./map-markers";
+import {
+  MARKER_FALLBACK,
+  MARKER_FALLBACK_COLOR,
+  PIN_FALLBACK,
+  markerImageId,
+  pinImageId,
+} from "./map-markers";
 
 /** Source and layer ids for places on the map. */
 export const PLACES_SOURCE = "places";
-export const CLUSTER_LAYER = "place-clusters";
-export const CLUSTER_HALO_LAYER = "place-cluster-halos";
-export const CLUSTER_COUNT_LAYER = "place-cluster-counts";
+export const DOT_LAYER = "place-dots";
+export const DOT_HIT_LAYER = "place-dot-hits";
 export const POINT_LAYER = "place-points";
 export const SELECTED_SOURCE = "selected-place";
 export const SELECTED_HALO_LAYER = "selected-place-halo";
@@ -21,15 +26,15 @@ export const SELECTED_LAYER = "selected-place-pin";
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
-/** MapLibre's built-in clustering (plan.md §1): no extra library. */
-export const placesSource: GeoJSONSourceSpecification = {
-  type: "geojson",
-  data: EMPTY,
-  cluster: true,
-  clusterRadius: 50,
-  // Past this zoom every place is its own point.
-  clusterMaxZoom: 15,
-};
+/**
+ * Every place is drawn, never clustered: the point of the map is to see what
+ * is where at a glance, and a cluster only says how many. Zoomed out, each
+ * place is a small dot in its category colour; from BADGE_ZOOM it becomes a
+ * badge with the category icon.
+ */
+export const placesSource: GeoJSONSourceSpecification = { type: "geojson", data: EMPTY };
+
+export const BADGE_ZOOM = 15;
 
 /** Image id per category, as registered by lib/map-markers.ts. */
 function categoryImage(prefix: (id: string) => string, fallback: string): ExpressionSpecification {
@@ -41,80 +46,82 @@ function categoryImage(prefix: (id: string) => string, fallback: string): Expres
   ] as unknown as ExpressionSpecification;
 }
 
-const isCluster: ExpressionSpecification = ["has", "point_count"];
+const categoryColor = [
+  "match",
+  ["get", "category"],
+  ...CATEGORIES.flatMap((c) => [c.id, c.color]),
+  MARKER_FALLBACK_COLOR,
+] as unknown as ExpressionSpecification;
 
-const CLUSTER_COLOR = "#18181b";
-const clusterRadius: ExpressionSpecification = [
-  "step",
-  ["get", "point_count"],
-  15,
-  25,
-  18,
-  100,
-  22,
-  500,
-  27,
-];
+/** Dot radius in px by zoom: small enough that the city view stays readable, growing as you zoom in. */
+const DOT_RADII = [
+  [9, 2],
+  [11, 3],
+  [13, 4.5],
+  [BADGE_ZOOM, 6],
+] as const;
 
-/** A soft ring around each cluster, sized with it. */
-export const clusterHaloLayer: CircleLayerSpecification = {
-  id: CLUSTER_HALO_LAYER,
+/** `zoom` may only sit at the top of an expression, so the hit area gets its own curve. */
+function radiusByZoom(extra: number): ExpressionSpecification {
+  return [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    ...DOT_RADII.flatMap(([zoom, radius]) => [zoom, radius + extra]),
+  ] as unknown as ExpressionSpecification;
+}
+
+const dotRadius = radiusByZoom(0);
+
+/** Zoomed out: one coloured dot per place, with a thin white edge so neighbours stay apart. */
+export const dotLayer: CircleLayerSpecification = {
+  id: DOT_LAYER,
   type: "circle",
   source: PLACES_SOURCE,
-  filter: isCluster,
+  maxzoom: BADGE_ZOOM,
   paint: {
-    "circle-color": CLUSTER_COLOR,
-    "circle-opacity": 0.12,
-    "circle-radius": ["+", clusterRadius, 6],
-  },
-};
-
-export const clusterLayer: CircleLayerSpecification = {
-  id: CLUSTER_LAYER,
-  type: "circle",
-  source: PLACES_SOURCE,
-  filter: isCluster,
-  paint: {
-    "circle-color": CLUSTER_COLOR,
-    "circle-radius": clusterRadius,
+    "circle-color": categoryColor,
+    "circle-radius": dotRadius,
+    "circle-opacity": 0.9,
     "circle-stroke-color": "#ffffff",
-    "circle-stroke-width": 2.5,
+    "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1],
+    "circle-stroke-opacity": 0.9,
   },
 };
 
-export const clusterCountLayer: SymbolLayerSpecification = {
-  id: CLUSTER_COUNT_LAYER,
-  type: "symbol",
+/**
+ * An invisible, larger circle under each dot, so small dots are easy to hover
+ * and tap. Clicks and the tooltip listen here, not on the dots.
+ */
+export const dotHitLayer: CircleLayerSpecification = {
+  id: DOT_HIT_LAYER,
+  type: "circle",
   source: PLACES_SOURCE,
-  filter: isCluster,
-  layout: {
-    "text-field": ["get", "point_count_abbreviated"],
-    // A font the OpenFreeMap style serves glyphs for.
-    "text-font": ["Noto Sans Bold"],
-    "text-size": ["step", ["get", "point_count"], 12, 100, 13, 500, 14],
-    "text-allow-overlap": true,
+  maxzoom: BADGE_ZOOM,
+  paint: {
+    "circle-color": "#000000",
+    "circle-opacity": 0,
+    "circle-radius": radiusByZoom(4),
   },
-  paint: { "text-color": "#ffffff" },
 };
 
-/** Each place: a round badge in its category colour with its icon. */
+/** Close up: a round badge in the category colour with its icon. */
 export const pointLayer: SymbolLayerSpecification = {
   id: POINT_LAYER,
   type: "symbol",
   source: PLACES_SOURCE,
-  filter: ["!", isCluster],
+  minzoom: BADGE_ZOOM,
   layout: {
     "icon-image": categoryImage(markerImageId, MARKER_FALLBACK),
-    // Smaller when zoomed out, full size up close.
-    "icon-size": ["interpolate", ["linear"], ["zoom"], 11, 0.6, 14, 0.8, 17, 1],
+    "icon-size": ["interpolate", ["linear"], ["zoom"], BADGE_ZOOM, 0.8, 17, 1],
     "icon-allow-overlap": true,
     "icon-ignore-placement": true,
   },
 };
 
 /**
- * The selected place has its own unclustered source, so its pin shows even
- * when category filters, clustering or the loaded area would hide its marker.
+ * The selected place has its own source, so its pin shows even
+ * when category filters or the loaded area would hide its marker.
  */
 export const selectedSource: GeoJSONSourceSpecification = { type: "geojson", data: EMPTY };
 

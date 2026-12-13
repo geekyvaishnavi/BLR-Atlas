@@ -76,9 +76,27 @@ const AMENITY_NAMES: Record<string, string> = {
   diet_vegan: "Vegan",
 };
 
-/** One line per amenity, plus the cuisines as their own list. */
-export function describeAmenities(amenities: Amenity[]): { features: string[]; cuisines: string[] } {
-  const features: string[] = [];
+/**
+ * How an amenity value reads: the place has it, has it in part, doesn't have
+ * it, or a value we have no wording for (shown as recorded).
+ */
+export type AmenityTone = "yes" | "partly" | "no" | "other";
+
+export type AmenityFeature = { label: string; tone: AmenityTone };
+
+function toneOf(value: string, known: boolean): AmenityTone {
+  if (!known) return "other";
+  if (value === "no") return "no";
+  if (value === "limited") return "partly";
+  return "yes";
+}
+
+/** One entry per amenity, plus the cuisines as their own list. */
+export function describeAmenities(amenities: Amenity[]): {
+  features: AmenityFeature[];
+  cuisines: string[];
+} {
+  const features: AmenityFeature[] = [];
   const cuisines: string[] = [];
   for (const a of amenities) {
     if (a.amenity === "cuisine") {
@@ -86,8 +104,14 @@ export function describeAmenities(amenities: Amenity[]): { features: string[]; c
       continue;
     }
     const known = AMENITY_TEXT[a.amenity]?.[a.value];
-    features.push(known ?? `${AMENITY_NAMES[a.amenity] ?? humanize(a.amenity)}: ${a.value}`);
+    features.push({
+      label: known ?? `${AMENITY_NAMES[a.amenity] ?? humanize(a.amenity)}: ${a.value}`,
+      tone: toneOf(a.value, known !== undefined),
+    });
   }
+  // Has it first, then partly, then doesn't: what a place offers reads first.
+  const order: Record<AmenityTone, number> = { yes: 0, partly: 1, other: 2, no: 3 };
+  features.sort((x, y) => order[x.tone] - order[y.tone]);
   return { features, cuisines };
 }
 
