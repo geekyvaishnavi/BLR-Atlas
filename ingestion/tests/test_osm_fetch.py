@@ -10,7 +10,7 @@ import pytest
 from ingestion.config import BBox
 from ingestion.sources import osm
 
-# The 10 category ids from PRODUCT.md §5.2 (also the places CHECK constraint).
+# The 15 category ids from PRODUCT.md §5.2 (also the places CHECK constraint).
 CATEGORY_IDS = {
     "cafe",
     "restaurant",
@@ -22,6 +22,11 @@ CATEGORY_IDS = {
     "museum",
     "entertainment",
     "sports",
+    "coworking",
+    "bakery",
+    "bar",
+    "hotel",
+    "lake",
 }
 
 

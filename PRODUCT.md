@@ -78,6 +78,11 @@ Initial categories:
 - Museums
 - Entertainment
 - Sports and activities
+- Coworking spaces
+- Bakeries and desserts
+- Bars and pubs
+- Hotels and stays
+- Lakes
 
 Users should be able to select multiple categories.
 

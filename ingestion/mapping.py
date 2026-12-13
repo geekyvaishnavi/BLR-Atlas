@@ -40,8 +40,14 @@ CATEGORY_RULES: tuple[Rule, ...] = (
     Rule("museum", "tourism", ("museum", "gallery")),
     Rule("library", "amenity", ("library",)),
     Rule("bookstore", "shop", ("books",)),
+    Rule("coworking", "amenity", ("coworking_space",)),
+    Rule("coworking", "office", ("coworking",)),
     Rule("cafe", "amenity", ("cafe",)),
     Rule("restaurant", "amenity", ("restaurant", "fast_food", "food_court")),
+    Rule("bar", "amenity", ("bar", "pub")),
+    Rule("bakery", "shop", ("bakery",)),
+    Rule("bakery", "amenity", ("ice_cream",)),
+    Rule("cafe", "shop", ("coffee", "tea")),
     Rule("entertainment", "amenity", ("cinema", "theatre", "arts_centre")),
     Rule("entertainment", "leisure", ("bowling_alley", "amusement_arcade")),
     Rule("entertainment", "tourism", ("theme_park",)),
@@ -52,10 +58,13 @@ CATEGORY_RULES: tuple[Rule, ...] = (
     ),
     Rule("sports", "leisure", ("swimming_pool",), public_only=True),
     Rule("sports", "sport", ("climbing",)),
+    Rule("hotel", "tourism", ("hotel",)),
     Rule("attraction", "tourism", ("attraction", "viewpoint", "zoo")),
     Rule("attraction", "historic", ("monument", "fort", "castle")),
     Rule("shopping", "shop", ("mall", "department_store")),
     Rule("shopping", "amenity", ("marketplace",)),
+    # Every named water=lake/reservoir in Bengaluru is also natural=water (README Q11).
+    Rule("lake", "water", ("lake", "reservoir")),
     Rule("park", "leisure", ("park",)),
     Rule("park", "leisure", ("garden",), public_only=True),
 )
@@ -82,9 +91,9 @@ _FOOD = frozenset({"cafe", "restaurant"})
 
 # README §5. Only amenities stated directly by a tag on the element itself.
 AMENITY_RULES: tuple[AmenityRule, ...] = (
-    AmenityRule("outdoor_seating", "outdoor_seating", _FOOD),
-    AmenityRule("takeaway", "takeaway", _FOOD),
-    AmenityRule("internet_access", "internet_access", frozenset({"cafe"})),
+    AmenityRule("outdoor_seating", "outdoor_seating", _FOOD | {"bakery", "bar"}),
+    AmenityRule("takeaway", "takeaway", _FOOD | {"bakery"}),
+    AmenityRule("internet_access", "internet_access", frozenset({"cafe", "coworking", "hotel"})),
     AmenityRule("wheelchair", "wheelchair", None),
     AmenityRule("cuisine", "cuisine", _FOOD, multi_value=True),
     AmenityRule("diet_vegetarian", "diet:vegetarian", _FOOD),

@@ -48,17 +48,20 @@ can support, not as targets.
 ## 4. Category mapping
 
 **Precedence** (when an element matches several rules, the first wins):
-museum → library → bookstore → cafe → restaurant → entertainment → sports →
-attraction → shopping → park.
+museum → library → bookstore → coworking → cafe (`amenity=cafe`) → restaurant →
+bar → bakery → cafe (`shop=coffee`/`shop=tea`) → entertainment → sports → hotel →
+attraction → shopping → lake → park.
 Specific purposes beat generic ones, so a museum also tagged
 `tourism=attraction` becomes a museum.
 
 | Category | Proposed OSM tags | Bengaluru count | Notes |
 |---|---|---|---|
 | **cafe** | `amenity=cafe` | 1,229 (1,210 named) | Clean mapping. |
+| | `shop=coffee`, `shop=tea` | 33 + 54 loaded (2026-12-12) | Q9. ⚠️ Some `shop=coffee` are coffee-powder retailers, not places to sit. Kept as tagged, subcategory shows "Coffee shop"/"Tea shop". |
 | **restaurant** | `amenity=restaurant` | 3,490 (3,416 named) | Clean mapping. |
 | | `amenity=fast_food` | 1,852 | ⚠️ Includes darshinis and chains. Q1. |
 | | `amenity=food_court` | 63 | |
+| **lake** | `water=lake`, `water=reservoir` | 239 + 28 named (2026-12-13) | Q11. Every named one is also `natural=water`. 84 named `natural=water` with no `water=*` type are **not** mapped: they could be lakes, ponds or tanks, and we don't guess from names. |
 | **park** | `leisure=park` | 2,269 (**641 named**) | ⚠️ 72% are unnamed (layout parks, apartment green areas) and get skipped by rule 2. |
 | | `leisure=garden` with `access` not `private`/`no` | 891 (**25 named + public**) | ⚠️ Most gardens are private. |
 | **bookstore** | `shop=books` | 85 | Clean mapping. |
@@ -80,10 +83,14 @@ Specific purposes beat generic ones, so a museum also tagged
 | | `leisure=pitch` | 1,924 (**218 named**) | Unnamed pitches (mostly school or apartment grounds) skipped by rule 2. |
 | | `leisure=swimming_pool` with `access` not `private`/`no` | 1,496 (**62 named**) | Most are apartment pools: unnamed or private. |
 | | `sport=climbing` | 6 | |
+| **coworking** | `amenity=coworking_space`, `office=coworking` | 128 loaded (71 + 57; 61 carry both tags) | Q10. |
+| **bakery** | `shop=bakery` | 595 loaded | Q3. Below cafe and restaurant, so a bakery-café stays a cafe. |
+| | `amenity=ice_cream` | 207 loaded | Q3 (revised). |
+| **bar** | `amenity=bar`, `amenity=pub` | 195 + 251 loaded | Q2 (revised). Nightclubs still skipped. |
+| **hotel** | `tourism=hotel` | 592 loaded | Q10. ⚠️ In Bengaluru "hotel" also means an eatery; an element also tagged `amenity=restaurant` stays a restaurant by precedence. |
 
-**Not mapped (no category in PRODUCT.md §5.2):** `amenity=bar` (205),
-`amenity=pub` (253), `amenity=nightclub` (7), `amenity=ice_cream` (212),
-`historic=memorial` (146, mostly small statues and plaques). See Q2 and Q3.
+**Not mapped:** `amenity=nightclub` (7), `historic=memorial` (146, mostly
+small statues and plaques).
 
 **Zero results in Bengaluru:** `leisure=water_park`, `leisure=ice_rink`.
 
@@ -94,10 +101,10 @@ Stored as `amenity` = our key, `value` = the OSM value **unchanged**,
 
 | Our amenity | OSM tag | Values seen in OSM | Applies to | Coverage | Proposed filter? |
 |---|---|---|---|---|---|
-| `outdoor_seating` | `outdoor_seating` | `yes`, `no` | cafe, restaurant | cafés 196/1,229 (16%), restaurants 417/3,490 (12%) | ✅ Yes |
-| `takeaway` | `takeaway` | `yes`, `no`, `only` | cafe, restaurant | cafés 339 (28%), restaurants 478 (14%) | ✅ Yes |
-| `internet_access` | `internet_access` | `wlan`, `yes`, `no`, `terminal`, … | cafe | 126 cafés tagged, **43 with `wlan`** | ✅ "Wi-Fi" filter matches `wlan` only. Q7. |
-| `wheelchair` | `wheelchair` | `yes`, `limited`, `no` | all | restaurants 387, cafés 125, parks 48, libraries 9, museums 3 | ✅ Yes (cafe, restaurant, park) |
+| `outdoor_seating` | `outdoor_seating` | `yes`, `no` | cafe, restaurant, bakery, bar | cafés 196/1,229 (16%), restaurants 417/3,490 (12%) | ✅ Yes |
+| `takeaway` | `takeaway` | `yes`, `no`, `only` | cafe, restaurant, bakery | cafés 339 (28%), restaurants 478 (14%) | ✅ Yes |
+| `internet_access` | `internet_access` | `wlan`, `yes`, `no`, `terminal`, … | cafe, coworking, hotel | 126 cafés tagged, **43 with `wlan`** | ✅ "Wi-Fi" filter matches `wlan` only. Q7. |
+| `wheelchair` | `wheelchair` | `yes`, `limited`, `no` | all | restaurants 387, cafés 125, parks 48, libraries 9, museums 3 | ✅ Yes (cafe, restaurant, park, lake) |
 | `cuisine` | `cuisine` | `;`-separated, e.g. `indian;chinese` | restaurant, cafe | restaurants 1,718 (49%), cafés 481 | ✅ Yes. Q8. |
 | `diet_vegetarian` | `diet:vegetarian` | `yes`, `only`, `no`, `limited` | restaurant, cafe | restaurants 479 (14%), cafés 39 | ✅ Yes (restaurant) |
 | `diet_vegan` | `diet:vegan` | `yes`, `only`, `no` | restaurant | 51 | Stored only; not in PRODUCT.md §5.4 |
@@ -121,13 +128,16 @@ Approved 2026-12-11: every **(recommended)** option below was accepted.
 | # | Decision |
 |---|---|
 | Q1 | `amenity=fast_food` → **restaurant**, subcategory `fast_food` |
-| Q2 | Bars, pubs, nightclubs: **skipped** for MVP |
-| Q3 | Ice cream parlours: **skipped** |
+| Q2 | Bars, pubs, nightclubs: **skipped** for MVP. **Revised 2026-12-12:** bars and pubs get their own **bar** category; nightclubs still skipped. |
+| Q3 | Ice cream parlours: **skipped**. **Revised 2026-12-12:** a new **bakery** category ("Bakeries and desserts") takes `shop=bakery` and `amenity=ice_cream`. |
 | Q4 | `tourism=attraction`: **included** (spot-check in Phase 3) |
 | Q5 | Shopping = malls, department stores, marketplaces **only** |
 | Q6 | `tourism=gallery` → **museum**, subcategory `gallery` |
 | Q7 | OSM tags count as *sourced*; all OSM amenities stored with `verified=false`. Done in 3c: comment fixed in `apps/api/app/models.py`. |
 | Q8 | **Split** multi-value `cuisine` into one row per cuisine. Done in 3c: migration `0002_amenity_value_unique`. |
+| Q9 | 2026-12-12: `shop=coffee` and `shop=tea` → **cafe**, subcategories `coffee`/`tea` (OSM maps few cafés in Bengaluru; this adds what it has). |
+| Q10 | 2026-12-12: new categories **coworking** (`amenity=coworking_space`, `office=coworking`) and **hotel** (`tourism=hotel`). Migration `0003_more_categories`. Wi-Fi filter offered for cafe, coworking, hotel. |
+| Q11 | 2026-12-13: new category **lake** from `water=lake` and `water=reservoir` (subcategory shows "Reservoir"; "lake" is hidden as redundant). Above park in precedence. Untyped `natural=water` skipped. Migration `0004_lake_category`. |
 
 The original questions, kept for context:
 

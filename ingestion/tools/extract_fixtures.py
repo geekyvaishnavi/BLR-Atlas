@@ -41,6 +41,20 @@ ELEMENT_IDS = (
     "node/12468378369",  # restaurant + amusement arcade
     "way/15802464",  # park + tourism=attraction (Lalbagh)
     "node/9759746780",  # gallery + arts_centre
+    "node/3808585051",  # coworking_space + office=coworking → coworking
+    "node/3024967812",  # office=coworking only → coworking
+    "node/2098484831",  # pub with outdoor_seating → bar
+    "node/446995814",  # bar → bar
+    "node/1368933540",  # bakery with takeaway=only
+    "node/1420105706",  # ice cream (+ shop=confectionery) → bakery
+    "node/3556033544",  # shop=coffee → cafe
+    "node/3342201618",  # shop=tea → cafe
+    "node/428457212",  # cafe + shop=bakery: cafe wins
+    "node/4294260126",  # fast_food + shop=bakery: restaurant wins
+    "node/1306429239",  # hotel with internet_access=wlan
+    "way/23000626",  # water=lake (way, out center) → lake
+    "way/41662659",  # water=reservoir → lake
+    "way/41206188",  # lake + leisure=park: lake wins
 )
 
 

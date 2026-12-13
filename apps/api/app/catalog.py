@@ -20,6 +20,11 @@ CATEGORY_LABELS: dict[str, str] = {
     "museum": "Museums",
     "entertainment": "Entertainment",
     "sports": "Sports and activities",
+    "coworking": "Coworking spaces",
+    "bakery": "Bakeries and desserts",
+    "bar": "Bars and pubs",
+    "hotel": "Hotels and stays",
+    "lake": "Lakes",
 }
 assert tuple(CATEGORY_LABELS) == CATEGORY_IDS
 
@@ -35,19 +40,27 @@ class AmenityFilter:
 
 AMENITY_FILTERS: tuple[AmenityFilter, ...] = (
     AmenityFilter(
-        "outdoor_seating", "Outdoor seating", "outdoor_seating", ("yes",), ("cafe", "restaurant")
+        "outdoor_seating",
+        "Outdoor seating",
+        "outdoor_seating",
+        ("yes",),
+        ("cafe", "restaurant", "bakery", "bar"),
     ),
     # takeaway=only means the place does takeaway (and nothing else).
-    AmenityFilter("takeaway", "Takeaway", "takeaway", ("yes", "only"), ("cafe", "restaurant")),
+    AmenityFilter(
+        "takeaway", "Takeaway", "takeaway", ("yes", "only"), ("cafe", "restaurant", "bakery")
+    ),
     # README Q7: OSM internet_access=wlan is sourced Wi-Fi; other values aren't Wi-Fi.
-    AmenityFilter("wifi", "Wi-Fi", "internet_access", ("wlan",), ("cafe",)),
+    AmenityFilter(
+        "wifi", "Wi-Fi", "internet_access", ("wlan",), ("cafe", "coworking", "hotel")
+    ),
     # Only "yes": OSM "limited" means partly accessible, which isn't the same claim.
     AmenityFilter(
         "wheelchair",
         "Wheelchair accessible",
         "wheelchair",
         ("yes",),
-        ("cafe", "restaurant", "park"),
+        ("cafe", "restaurant", "park", "lake"),
     ),
     AmenityFilter(
         "vegetarian", "Vegetarian options", "diet_vegetarian", ("yes", "only"), ("restaurant",)

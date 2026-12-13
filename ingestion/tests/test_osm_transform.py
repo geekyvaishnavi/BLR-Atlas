@@ -107,6 +107,17 @@ def test_name_en_used_only_when_name_missing():
         ("node/1387516391", "shopping", "mall"),
         ("node/1026441558", "sports", "swimming_pool"),
         ("relation/20071915", "bookstore", "books"),
+        ("node/3808585051", "coworking", "coworking_space"),
+        ("node/3024967812", "coworking", "coworking"),
+        ("node/2098484831", "bar", "pub"),
+        ("node/446995814", "bar", "bar"),
+        ("node/1368933540", "bakery", "bakery"),
+        ("node/1420105706", "bakery", "ice_cream"),  # Q3
+        ("node/3556033544", "cafe", "coffee"),  # Q9
+        ("node/3342201618", "cafe", "tea"),  # Q9
+        ("node/1306429239", "hotel", "hotel"),
+        ("way/23000626", "lake", "lake"),  # Q11
+        ("way/41662659", "lake", "reservoir"),
     ],
 )
 def test_category_and_subcategory(sid, category, subcategory):
@@ -121,6 +132,9 @@ def test_category_and_subcategory(sid, category, subcategory):
         ("node/12468378369", "restaurant"),  # restaurant + amusement_arcade
         ("way/15802464", "attraction"),  # leisure=park + tourism=attraction
         ("node/9759746780", "museum"),  # tourism=gallery + arts_centre
+        ("node/428457212", "cafe"),  # amenity=cafe + shop=bakery
+        ("node/4294260126", "restaurant"),  # fast_food + shop=bakery
+        ("way/41206188", "lake"),  # water=lake + leisure=park
     ],
 )
 def test_precedence_decides_elements_matching_several_rules(sid, category):
@@ -191,6 +205,12 @@ def test_opening_hours_kept_raw():
 
 
 # --- amenities ------------------------------------------------------------------
+
+
+def test_new_categories_keep_their_amenity_tags():
+    assert ("outdoor_seating", "yes") in amenities("node/2098484831")  # pub
+    assert ("takeaway", "only") in amenities("node/1368933540")  # bakery
+    assert ("internet_access", "wlan") in amenities("node/1306429239")  # hotel
 
 
 def test_cafe_amenities_taken_from_tags():

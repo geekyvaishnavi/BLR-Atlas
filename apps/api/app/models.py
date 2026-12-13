@@ -38,6 +38,11 @@ CATEGORY_IDS = (
     "museum",
     "entertainment",
     "sports",
+    "coworking",
+    "bakery",
+    "bar",
+    "hotel",
+    "lake",
 )
 
 IMPORT_STATUSES = ("running", "succeeded", "failed")
