@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { preconnect } from "react-dom";
+import { MAP_STYLE_URL } from "@/lib/map-config";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -18,6 +20,9 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // Map tiles, style and fonts all come from here; open the connection early.
+  // MapLibre fetches them with CORS, hence crossOrigin.
+  preconnect(new URL(MAP_STYLE_URL).origin, { crossOrigin: "anonymous" });
   return (
     <html
       lang="en"

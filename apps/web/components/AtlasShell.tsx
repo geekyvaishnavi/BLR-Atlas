@@ -38,13 +38,23 @@ export default function AtlasShell() {
       {/* Mobile: the search. Desktop: the left column of cards. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-3 md:right-auto md:bottom-0 md:flex md:w-[24rem] md:flex-col md:gap-3">
         <header className="pointer-events-auto flex shrink-0 flex-col md:gap-3 md:rounded-2xl md:bg-white md:p-3 md:shadow-float md:ring-1 md:ring-black/5">
-          <Link
-            href="/"
-            aria-label="BLR Atlas home"
-            className="hidden rounded-lg px-1 pt-0.5 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none md:flex"
-          >
-            <Logo />
-          </Link>
+          <div className="hidden items-center justify-between gap-2 md:flex">
+            <Link
+              href="/"
+              aria-label="BLR Atlas home"
+              className="rounded-lg px-1 pt-0.5 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none"
+            >
+              <Logo />
+            </Link>
+            <nav aria-label="Pages" className="flex items-center text-sm font-medium">
+              <Link href="/localities" className={NAV_LINK_CLASS}>
+                Neighbourhoods
+              </Link>
+              <Link href="/about" className={NAV_LINK_CLASS}>
+                About
+              </Link>
+            </nav>
+          </div>
           <Suspense fallback={<SearchBarFallback />}>
             <SearchBar onFocusMap={setMapFocus} />
           </Suspense>
@@ -80,3 +90,5 @@ export default function AtlasShell() {
 }
 
 const FILTER_CARD_ID = "filters-card";
+const NAV_LINK_CLASS =
+  "rounded-md px-2 py-1 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none";

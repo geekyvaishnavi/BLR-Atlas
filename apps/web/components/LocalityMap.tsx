@@ -103,5 +103,10 @@ export default function LocalityMap({ area, approximate, bbox, places }: Localit
     return () => map.remove();
   }, [area, approximate, bbox, places]);
 
-  return <div ref={containerRef} className="absolute inset-0" />;
+  // MapLibre sets `position: relative` on its container, so the sizing lives on a wrapper.
+  return (
+    <div className="absolute inset-0">
+      <div ref={containerRef} className="size-full" />
+    </div>
+  );
 }

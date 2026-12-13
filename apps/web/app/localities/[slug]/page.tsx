@@ -8,6 +8,7 @@ import LocalityPlaceList from "@/components/LocalityPlaceList";
 import PageHeader from "@/components/PageHeader";
 import { ApiError, fetchLocality, fetchPlaces } from "@/lib/api/client";
 import { describeArea, localityOnMapHref } from "@/lib/locality-links";
+import { formatDate } from "@/lib/place-format";
 
 // Static: per-locality metadata would need the API at prerender time.
 export const metadata: Metadata = {
@@ -46,7 +47,7 @@ async function LocalityContent({ params }: { params: PageProps<"/localities/[slu
     throw error;
   }
   const approximate = locality.area_kind === "approximate";
-  const updated = new Date(locality.last_updated).toLocaleDateString("en-IN", { dateStyle: "medium" });
+  const updated = formatDate(locality.last_updated);
 
   return (
     <div className="mt-3 space-y-6">

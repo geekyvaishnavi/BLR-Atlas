@@ -1,0 +1,167 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import PageHeader from "@/components/PageHeader";
+import { ApiError, fetchSources } from "@/lib/api/client";
+import { formatDate, sourceInfo } from "@/lib/place-format";
+
+export const metadata: Metadata = {
+  title: "About the data · BLR Atlas",
+  description: "Where BLR Atlas data comes from, its licences, and when it was last imported.",
+};
+
+/** PRODUCT.md §4: be transparent about data sources and freshness. */
+export default function AboutPage() {
+  return (
+    <div className="min-h-dvh bg-zinc-50 text-zinc-900">
+      <PageHeader />
+      <main className="mx-auto max-w-3xl space-y-10 px-4 py-8">
+        <div className="space-y-2">
+          <h1 className="text-2xl font-semibold tracking-tight">About the data</h1>
+          <p className="text-zinc-700">
+            BLR Atlas is a map of places in Bengaluru built only from open data. Every place keeps a link to
+            where it came from, and nothing is filled in by guesswork: if the source doesn&apos;t say whether a
+            café has Wi-Fi, we don&apos;t say either.
+          </p>
+        </div>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Sources</h2>
+          <Suspense fallback={<div aria-hidden="true" className="h-28 animate-pulse rounded-xl bg-zinc-200" />}>
+            <SourceList />
+          </Suspense>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Map tiles</h2>
+          <p className="text-zinc-700">
+            The base map is served by{" "}
+            <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer" className={linkClass}>
+              OpenFreeMap
+            </a>{" "}
+            using the{" "}
+            <a href="https://openmaptiles.org" target="_blank" rel="noopener noreferrer" className={linkClass}>
+              OpenMapTiles
+            </a>{" "}
+            schema, drawn from OpenStreetMap data. Their credits are shown on every map.
+          </p>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Neighbourhoods</h2>
+          <p className="text-zinc-700">
+            OpenStreetMap has a complete outline for only one of our neighbourhoods, HSR Layout. The others
+            are drawn as a circle around the neighbourhood&apos;s point in OpenStreetMap, and are marked as
+            approximate wherever they appear. Each neighbourhood page links to the OpenStreetMap element its
+            area comes from.{" "}
+            <Link href="/localities" className={linkClass}>
+              See all neighbourhoods
+            </Link>
+            .
+          </p>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">How we treat the data</h2>
+          <ul className="list-disc space-y-1.5 pl-5 text-zinc-700">
+            <li>Fields a source doesn&apos;t have are left out, never shown as &ldquo;N/A&rdquo; or estimated.</li>
+            <li>
+              Amenities such as outdoor seating or wheelchair access are shown as OpenStreetMap records them. We
+              haven&apos;t checked them in person.
+            </li>
+            <li>Places without a name in the source aren&apos;t included.</li>
+            <li>
+              Something wrong or missing? Fix it at the source:{" "}
+              <a
+                href="https://www.openstreetmap.org/fixthemap"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={linkClass}
+              >
+                report or edit it on OpenStreetMap
+              </a>
+              , and it will appear here after the next import.
+            </li>
+          </ul>
+        </section>
+
+        <footer className="border-t border-zinc-200 pt-4 text-sm text-zinc-600">
+          Place and map data{" "}
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={linkClass}
+          >
+            © OpenStreetMap contributors
+          </a>
+          , available under the{" "}
+          <a
+            href="https://opendatacommons.org/licenses/odbl/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={linkClass}
+          >
+            Open Database Licence
+          </a>
+          .
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+async function SourceList() {
+  let sources;
+  try {
+    sources = await fetchSources();
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return <p className="text-zinc-600">{error.message} Import dates will show here once it&apos;s back.</p>;
+    }
+    throw error;
+  }
+  if (sources.length === 0) return <p className="text-zinc-600">No data has been imported yet.</p>;
+
+  return (
+    <ul className="space-y-3">
+      {sources.map((s) => {
+        const info = sourceInfo(s.source);
+        return (
+          <li key={`${s.source}-${s.licence}`} className="rounded-xl bg-white p-4 ring-1 ring-zinc-200">
+            <p className="font-medium">{info.name}</p>
+            <dl className="mt-2 grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1 text-sm">
+              <dt className="text-zinc-500">Places</dt>
+              <dd className="tabular-nums">{s.place_count.toLocaleString("en-IN")}</dd>
+              <dt className="text-zinc-500">Licence</dt>
+              <dd>
+                {info.licenceUrl ? (
+                  <a href={info.licenceUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                    {s.licence}
+                  </a>
+                ) : (
+                  s.licence
+                )}
+              </dd>
+              <dt className="text-zinc-500">Attribution</dt>
+              <dd>
+                {info.copyrightUrl ? (
+                  <a href={info.copyrightUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                    {s.attribution}
+                  </a>
+                ) : (
+                  s.attribution
+                )}
+              </dd>
+              <dt className="text-zinc-500">Last imported</dt>
+              <dd>{s.last_import ? formatDate(s.last_import.imported_at) : "Not yet"}</dd>
+            </dl>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+const linkClass =
+  "rounded-sm underline decoration-zinc-300 underline-offset-2 hover:decoration-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none";

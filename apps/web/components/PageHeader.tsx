@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Logo from "./Logo";
+import Logo, { LogoMark } from "./Logo";
 
 /** Header for the content pages (not the full-screen map). */
 export default function PageHeader() {
@@ -11,14 +11,21 @@ export default function PageHeader() {
           aria-label="BLR Atlas map"
           className="rounded-lg focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none"
         >
-          <Logo />
+          {/* The wordmark doesn't fit beside the links on a phone. */}
+          <LogoMark className="size-8 sm:hidden" />
+          <span className="hidden sm:block">
+            <Logo />
+          </span>
         </Link>
-        <div className="flex items-center gap-1 text-sm font-medium">
+        <div className="flex items-center gap-0.5 text-sm font-medium sm:gap-1">
           <Link href="/" className={linkClass}>
             Map
           </Link>
           <Link href="/localities" className={linkClass}>
             Neighbourhoods
+          </Link>
+          <Link href="/about" className={linkClass}>
+            About
           </Link>
         </div>
       </nav>

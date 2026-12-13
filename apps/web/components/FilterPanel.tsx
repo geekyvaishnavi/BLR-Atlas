@@ -218,7 +218,7 @@ export default function FilterPanel() {
                       }`}
                     >
                       {humanize(c.value)}{" "}
-                      <span className={on ? "text-zinc-300" : "text-zinc-400"}>{c.count}</span>
+                      <span className={on ? "text-zinc-300" : "text-zinc-500"}>{c.count}</span>
                     </button>
                   );
                 })}
@@ -244,7 +244,13 @@ export default function FilterPanel() {
       )}
 
       <p className="text-xs text-zinc-500">
-        Amenities are as recorded on OpenStreetMap; places without a record aren&apos;t counted.
+        Amenities are as recorded on OpenStreetMap; places without a record aren&apos;t counted.{" "}
+        <Link
+          href="/about"
+          className="rounded-sm underline decoration-zinc-300 underline-offset-2 hover:text-zinc-900 hover:decoration-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none"
+        >
+          About the data
+        </Link>
       </p>
     </div>
   );
