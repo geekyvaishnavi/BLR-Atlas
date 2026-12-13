@@ -1,0 +1,115 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import CategoryBars from "@/components/CategoryBars";
+import LocalityMapLoader from "@/components/LocalityMapLoader";
+import LocalityPlaceList from "@/components/LocalityPlaceList";
+import PageHeader from "@/components/PageHeader";
+import { ApiError, fetchLocality, fetchPlaces } from "@/lib/api/client";
+import { describeArea, localityOnMapHref } from "@/lib/locality-links";
+
+// Static: per-locality metadata would need the API at prerender time.
+export const metadata: Metadata = {
+  title: "Neighbourhood · BLR Atlas",
+  description: "Places in a Bengaluru neighbourhood, from OpenStreetMap.",
+};
+
+export default function LocalityPage(props: PageProps<"/localities/[slug]">) {
+  return (
+    <div className="min-h-dvh bg-zinc-50 text-zinc-900">
+      <PageHeader />
+      <main className="mx-auto max-w-5xl px-4 py-6">
+        <Link
+          href="/localities"
+          className="text-sm text-zinc-600 underline decoration-zinc-300 underline-offset-2 hover:text-zinc-900"
+        >
+          All neighbourhoods
+        </Link>
+        <Suspense fallback={<LocalitySkeleton />}>
+          <LocalityContent params={props.params} />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
+async function LocalityContent({ params }: { params: PageProps<"/localities/[slug]">["params"] }) {
+  const { slug } = await params;
+  let locality, places;
+  try {
+    locality = await fetchLocality(slug);
+    places = await fetchPlaces({ bbox: locality.bbox, categories: [], locality: slug });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    if (error instanceof ApiError) return <p className="mt-6 text-zinc-600">{error.message} Try again shortly.</p>;
+    throw error;
+  }
+  const approximate = locality.area_kind === "approximate";
+  const updated = new Date(locality.last_updated).toLocaleDateString("en-IN", { dateStyle: "medium" });
+
+  return (
+    <div className="mt-3 space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{locality.name}</h1>
+        <p className="text-zinc-600">
+          {locality.place_count.toLocaleString("en-IN")} {locality.place_count === 1 ? "place" : "places"} on BLR
+          Atlas
+        </p>
+      </div>
+
+      <section aria-label="Map" className="space-y-2">
+        <div className="relative h-[22rem] overflow-hidden rounded-xl ring-1 ring-zinc-200 md:h-[28rem]">
+          <LocalityMapLoader area={locality.area} approximate={approximate} bbox={locality.bbox} places={places} />
+        </div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+          <p className={approximate ? "text-amber-800" : "text-zinc-600"}>{describeArea(locality)}</p>
+          <Link
+            href={localityOnMapHref(locality.slug, locality.centre)}
+            className="font-medium text-zinc-900 underline decoration-zinc-300 underline-offset-2 hover:decoration-zinc-900"
+          >
+            Open on the main map
+          </Link>
+        </div>
+      </section>
+
+      {locality.category_counts.length > 0 ? (
+        <>
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold">What&apos;s here</h2>
+            <div className="rounded-xl bg-white p-4 ring-1 ring-zinc-200">
+              <CategoryBars counts={locality.category_counts} />
+            </div>
+          </section>
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold">Places</h2>
+            <div className="bg-white">
+              <LocalityPlaceList counts={locality.category_counts} places={places} />
+            </div>
+            {places.truncated && <p className="text-sm text-zinc-600">Showing the first {places.features.length} places.</p>}
+          </section>
+        </>
+      ) : (
+        <p className="text-zinc-600">No places from our data sources fall in this area yet.</p>
+      )}
+
+      <footer className="border-t border-zinc-200 pt-4 text-xs text-zinc-500">
+        Area from{" "}
+        <a href={locality.source_url} target="_blank" rel="noopener" className="underline underline-offset-2">
+          OpenStreetMap {locality.source_id}
+        </a>
+        , {locality.attribution}, {locality.licence}. Updated {updated}.
+      </footer>
+    </div>
+  );
+}
+
+function LocalitySkeleton() {
+  return (
+    <div aria-hidden="true" className="mt-3 space-y-6">
+      <div className="h-8 w-48 animate-pulse rounded bg-zinc-200" />
+      <div className="h-[22rem] animate-pulse rounded-xl bg-zinc-200 md:h-[28rem]" />
+      <div className="h-40 animate-pulse rounded-xl bg-zinc-200" />
+    </div>
+  );
+}

@@ -242,7 +242,8 @@ uv run --project ingestion python -m ingestion.load osm  # transform latest run 
   row (`running` → `succeeded`/`failed`, with counts or the error).
 - `updated` counts places whose content changed; `last_updated` is set to the
   import time for every place in the run (when we last checked it against OSM).
-- `locality` is never written by the loader (Phase 9 owns it).
+- `locality` is never written by the upsert; after every load it is reassigned
+  from the localities' areas (§11).
 - Amenities for each loaded place are synced to the run: tags no longer in OSM
   are removed, new ones added, unchanged rows kept (so a future
   `verified=true` set by us survives a reload).
@@ -252,3 +253,52 @@ uv run --project ingestion python -m ingestion.load osm  # transform latest run 
 - Tests in `tests/test_load.py` run against the local database inside a
   rolled-back transaction, under `source="pytest"`; they're skipped if the
   database isn't running.
+
+## 11. Localities (Phase 9)
+
+Approved 2026-12-14. Areas for the 10 localities in PRODUCT.md §5.6.
+
+**What exists** (checked 2026-12-14 via Overpass, Nominatim and the OSM API):
+- Every locality except MG Road has a named OSM `place=suburb` node.
+- Only **HSR Layout** has a complete OSM outline (relation 17168010,
+  `place=suburb`, traced from BDA maps). JP Nagar's outline is tagged
+  `fixme: Boundary of complete area`. Koramangala, Jayanagar and Banashankari
+  only have outlines for some blocks or stages.
+- The 2025 GBA **wards** (OSM `admin_level=10`, also on OpenCity, where they
+  are marked public domain) are exact, but they're political lines. Only 4
+  of the 10 match a ward by name, e.g. Koramangala is in "Sri Lakshmi Devi
+  Ward" and Jayanagar in "Tilak Nagara". **Not used.**
+
+**Decision:** a complete OSM outline where one exists (`area_kind =
+"boundary"`), otherwise a circle around an OSM point (`area_kind =
+"approximate"`). The UI must say an approximate area is approximate. It
+shows the radius and the centre, and draws the outline dashed.
+
+| Locality | Area | OSM element |
+|---|---|---|
+| HSR Layout | outline | relation/17168010 (centre: node/456016994) |
+| Indiranagar, Koramangala, Jayanagar, JP Nagar, BTM Layout, Malleshwaram, Banashankari | 1.5 km circle | each one's `place=suburb` node |
+| Whitefield | 2.5 km circle (much larger area) | node/377219489 |
+| MG Road | 1 km circle around MG Road metro station (a road isn't an area) | node/6400857554 |
+
+- Elements are **pinned by ID** in `ingestion/localities.py`, never looked up
+  by name. There's a second "Indiranagar" node in west Bengaluru
+  (node/7413376559). If a pinned node's OSM name changes, the transform stops
+  so a person can review it.
+- Jayanagar's block outlines are **not** joined into one shape: that would be
+  a boundary OSM doesn't state.
+- Outline relations with `inner` ways (holes) are refused rather than
+  simplified. None of ours has any.
+- **Assigning places:** a place gets the locality whose area contains it. The
+  circles overlap a little (largest overlap: Jayanagar and JP Nagar, 1.1 km²).
+  A place in more than one area goes to the nearest centre. Places outside
+  every area keep `locality = NULL`.
+
+```bash
+uv run --project ingestion python -m ingestion.fetch localities  # OSM API → .cache/localities/<ts>/
+uv run --project ingestion python -m ingestion.load localities   # areas + reassign places.locality
+```
+
+`load osm` also reassigns localities after loading places, so new places
+pick theirs up. `ingestion/fixtures/localities/` is a real fetch run
+(2026-12-13), copied unchanged. © OpenStreetMap contributors, ODbL.

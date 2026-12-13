@@ -105,20 +105,43 @@ class CategoryCount(BaseModel):
     count: int
 
 
+AreaKind = Literal["boundary", "approximate"]
+
+
 class LocalitySummary(BaseModel):
     slug: str
     name: str
-    has_boundary: bool
+    area_kind: AreaKind = Field(
+        description='"boundary": a complete OSM outline. "approximate": a circle around an OSM'
+        " point; the UI must say so."
+    )
     place_count: int
+
+
+class MultiPolygonGeometry(BaseModel):
+    type: Literal["MultiPolygon"] = "MultiPolygon"
+    coordinates: list[list[list[tuple[float, float]]]] = Field(
+        description="GeoJSON MultiPolygon rings of [longitude, latitude]"
+    )
 
 
 class LocalityDetail(BaseModel):
     slug: str
     name: str
-    source: str
-    bbox: tuple[float, float, float, float] | None = Field(
-        description="[west, south, east, north] of the boundary, if there is one."
+    area_kind: AreaKind
+    area: MultiPolygonGeometry = Field(description="The area places are matched against.")
+    bbox: tuple[float, float, float, float] = Field(description="[west, south, east, north]")
+    centre: tuple[float, float] = Field(description="[longitude, latitude] of the OSM point")
+    centre_label: str | None = Field(
+        description="What the centre is, when it isn't the locality's own OSM point."
     )
+    radius_m: int | None = Field(description="Radius of an approximate area, in metres.")
+    source: str
+    source_id: str
+    source_url: str
+    licence: str
+    attribution: str
+    last_updated: datetime
     place_count: int
     category_counts: list[CategoryCount]
 

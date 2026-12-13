@@ -1,4 +1,6 @@
-"""/meta/*, /localities and /health. Localities are empty until Phase 9."""
+"""/meta/*, /localities and /health."""
+
+from collections import Counter
 
 import pytest
 
@@ -69,9 +71,65 @@ def test_sources_report_licence_and_last_successful_import(client, fixture_place
     assert osm["last_import"]["imported_at"].startswith("2026-12-11T12:00:00")
 
 
-def test_localities_empty_until_phase_9(client):
-    assert client.get("/localities").json() == []
-    assert client.get("/localities/indiranagar").status_code == 404
+@pytest.fixture(scope="module")
+def fixture_localities():
+    import json
+
+    from tests.conftest import FIXTURE
+
+    return {loc["slug"]: loc for loc in json.loads(FIXTURE.read_text())["localities"]}
+
+
+def test_localities_list_counts_places(client, fixture_places, fixture_localities):
+    body = client.get("/localities").json()
+    assert {loc["slug"] for loc in body} == set(fixture_localities)
+    counts = Counter(p["locality"] for p in fixture_places if p["locality"])
+    for loc in body:
+        assert loc["place_count"] == counts[loc["name"]]
+        assert loc["area_kind"] == fixture_localities[loc["slug"]]["area_kind"]
+
+
+def test_approximate_locality_says_how_it_was_drawn(client, fixture_places):
+    body = client.get("/localities/mg-road").json()
+    assert body["area_kind"] == "approximate"
+    assert body["radius_m"] == 1000
+    assert body["centre_label"] == "MG Road metro station"
+    assert body["source_url"] == "https://www.openstreetmap.org/node/6400857554"
+    assert body["licence"] == "ODbL-1.0"
+    assert body["attribution"] == "© OpenStreetMap contributors"
+    west, south, east, north = body["bbox"]
+    lon, lat = body["centre"]
+    assert west < lon < east and south < lat < north
+    assert body["area"]["type"] == "MultiPolygon"
+
+    expected = Counter(p["category"] for p in fixture_places if p["locality"] == "MG Road")
+    assert {c["category"]: c["count"] for c in body["category_counts"]} == expected
+    assert body["place_count"] == sum(expected.values())
+    counts = [c["count"] for c in body["category_counts"]]
+    assert counts == sorted(counts, reverse=True)
+
+
+def test_boundary_locality_returns_its_outline(client):
+    body = client.get("/localities/hsr-layout").json()
+    assert body["area_kind"] == "boundary"
+    assert body["radius_m"] is None
+    assert body["centre_label"] is None
+    assert body["source_id"] == "relation/17168010"
+    (polygon,) = body["area"]["coordinates"]
+    (ring,) = polygon
+    assert ring[0] == ring[-1] and len(ring) > 100
+
+
+def test_unknown_locality_is_404(client):
+    assert client.get("/localities/atlantis").status_code == 404
+
+
+def test_places_filter_by_locality(client, fixture_places):
+    body = client.get(
+        "/places", params={"bbox": "77.30,12.65,77.85,13.25", "locality": "malleshwaram"}
+    ).json()
+    expected = {p["name"] for p in fixture_places if p["locality"] == "Malleshwaram"}
+    assert {f["properties"]["name"] for f in body["features"]} == expected
 
 
 def test_cors_allows_web_dev_server(client):

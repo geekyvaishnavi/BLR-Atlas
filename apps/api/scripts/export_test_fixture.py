@@ -1,20 +1,22 @@
-"""Export real loaded places into tests/fixtures/places.json for the API tests.
+"""Export real loaded places and localities into tests/fixtures/places.json.
 
 Fixtures must be real extracts (CLAUDE.md): this copies rows the ingestion
 pipeline loaded from OSM, for the same elements as the ingestion fixture
-(ingestion/fixtures/osm_elements.json). Run after `python -m ingestion.load osm`:
+(ingestion/fixtures/osm_elements.json), plus every locality with its area, so
+places keep the locality the loader assigned. Run after
+`python -m ingestion.load osm` and `python -m ingestion.load localities`:
 
     cd apps/api && uv run python -m scripts.export_test_fixture
 """
 
 import json
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import REPO_ROOT
 from app.db import engine
-from app.models import Place
+from app.models import Locality, Place
 
 INGESTION_FIXTURE = REPO_ROOT / "ingestion/fixtures/osm_elements.json"
 OUT = REPO_ROOT / "apps/api/tests/fixtures/places.json"
@@ -38,6 +40,19 @@ PLACE_COLUMNS = (
     "opening_hours",
 )
 
+LOCALITY_COLUMNS = (
+    "slug",
+    "name",
+    "area_kind",
+    "centre_label",
+    "radius_m",
+    "source",
+    "source_id",
+    "source_url",
+    "licence",
+    "attribution",
+)
+
 
 def main() -> None:
     elements = json.loads(INGESTION_FIXTURE.read_text())["elements"]
@@ -49,8 +64,25 @@ def main() -> None:
             .options(selectinload(Place.amenities))
             .order_by(Place.source_id)
         ).all()
+        localities = session.execute(
+            select(
+                Locality,
+                func.ST_AsText(Locality.boundary_geometry).label("area_wkt"),
+                func.ST_AsText(Locality.centre).label("centre_wkt"),
+            ).order_by(Locality.slug)
+        ).all()
     if not places:
         raise SystemExit("No fixture places in the database. Run the ingestion load first.")
+    if not localities:
+        raise SystemExit("No localities in the database. Run the localities load first.")
+    locality_rows = [
+        {
+            **{c: getattr(row.Locality, c) for c in LOCALITY_COLUMNS},
+            "area_wkt": row.area_wkt,
+            "centre_wkt": row.centre_wkt,
+        }
+        for row in localities
+    ]
     rows = [
         {
             **{c: getattr(p, c) for c in PLACE_COLUMNS},
@@ -69,13 +101,14 @@ def main() -> None:
                 "licence": "ODbL-1.0",
                 "attribution": "© OpenStreetMap contributors",
                 "places": rows,
+                "localities": locality_rows,
             },
             indent=2,
             ensure_ascii=False,
         )
         + "\n"
     )
-    print(f"Wrote {len(rows)} places to {OUT}")
+    print(f"Wrote {len(rows)} places and {len(locality_rows)} localities to {OUT}")
 
 
 if __name__ == "__main__":

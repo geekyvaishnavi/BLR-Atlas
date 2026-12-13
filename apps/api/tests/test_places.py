@@ -104,7 +104,7 @@ def test_bad_parameters(client, params, status):
 def test_detail_matches_source_and_keeps_attribution(client, fixture_places):
     p = by_source_id(fixture_places, "node/663568572")
     # Two fixture places are called "Cafe Coffee Day"; only this one has Wi-Fi.
-    (place_id,) = ids_for(client, amenities="wifi")
+    (place_id,) = ids_for(client, categories="cafe", amenities="wifi")
     body = client.get(f"/places/{place_id}").json()
     for key in (
         "name",

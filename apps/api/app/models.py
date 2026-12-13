@@ -47,6 +47,9 @@ CATEGORY_IDS = (
 
 IMPORT_STATUSES = ("running", "succeeded", "failed")
 
+# How a locality's area was drawn (ingestion/README.md §11).
+AREA_KINDS = ("boundary", "approximate")
+
 # Predictable constraint/index names, so migrations can refer to them.
 NAMING_CONVENTION = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
@@ -119,6 +122,7 @@ class Place(Base):
         ),
         Index("ix_places_location_geometry", "location_geometry", postgresql_using="gist"),
         Index("ix_places_category", "category"),
+        Index("ix_places_locality", "locality"),
         Index(
             "ix_places_name_trgm",
             "name",
@@ -174,18 +178,41 @@ class PlaceImage(Base):
 
 
 class Locality(Base):
+    """A neighbourhood from PRODUCT.md §5.6, written by ingestion (README §11).
+
+    A place belongs to a locality when places.locality equals its name.
+    """
+
     __tablename__ = "localities"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    name: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text, unique=True)
     slug: Mapped[str] = mapped_column(Text, unique=True)
-    # Nullable until Phase 9 decides where boundaries come from.
-    boundary_geometry: Mapped[WKBElement | None] = mapped_column(
+    # The area used: a complete OSM outline, or a circle of radius_m around
+    # centre when area_kind is "approximate".
+    boundary_geometry: Mapped[WKBElement] = mapped_column(
         Geography("MULTIPOLYGON", srid=4326, spatial_index=False)
     )
+    area_kind: Mapped[str] = mapped_column(Text)
+    centre: Mapped[WKBElement] = mapped_column(Geography("POINT", srid=4326, spatial_index=False))
+    # What the centre is, when it isn't the locality's own OSM point.
+    centre_label: Mapped[str | None] = mapped_column(Text)
+    radius_m: Mapped[int | None] = mapped_column(Integer)
+    # The OSM element the area comes from, e.g. "relation/17168010".
     source: Mapped[str] = mapped_column(Text)
+    source_id: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str] = mapped_column(Text)
+    licence: Mapped[str] = mapped_column(Text)
+    attribution: Mapped[str] = mapped_column(Text)
+    last_updated: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
+        CheckConstraint(_in_list("area_kind", AREA_KINDS), name="area_kind_known"),
+        CheckConstraint(
+            "(area_kind = 'approximate') = (radius_m IS NOT NULL)"
+            " AND (radius_m IS NULL OR radius_m > 0)",
+            name="radius_only_when_approximate",
+        ),
         Index("ix_localities_boundary_geometry", "boundary_geometry", postgresql_using="gist"),
     )
 

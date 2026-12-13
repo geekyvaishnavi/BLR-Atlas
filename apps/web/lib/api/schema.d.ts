@@ -239,18 +239,56 @@ export interface components {
             slug: string;
             /** Name */
             name: string;
-            /** Source */
-            source: string;
+            /**
+             * Area Kind
+             * @enum {string}
+             */
+            area_kind: "boundary" | "approximate";
+            /** @description The area places are matched against. */
+            area: components["schemas"]["MultiPolygonGeometry"];
             /**
              * Bbox
-             * @description [west, south, east, north] of the boundary, if there is one.
+             * @description [west, south, east, north]
              */
             bbox: [
                 number,
                 number,
                 number,
                 number
-            ] | null;
+            ];
+            /**
+             * Centre
+             * @description [longitude, latitude] of the OSM point
+             */
+            centre: [
+                number,
+                number
+            ];
+            /**
+             * Centre Label
+             * @description What the centre is, when it isn't the locality's own OSM point.
+             */
+            centre_label: string | null;
+            /**
+             * Radius M
+             * @description Radius of an approximate area, in metres.
+             */
+            radius_m: number | null;
+            /** Source */
+            source: string;
+            /** Source Id */
+            source_id: string;
+            /** Source Url */
+            source_url: string;
+            /** Licence */
+            licence: string;
+            /** Attribution */
+            attribution: string;
+            /**
+             * Last Updated
+             * Format: date-time
+             */
+            last_updated: string;
             /** Place Count */
             place_count: number;
             /** Category Counts */
@@ -269,10 +307,31 @@ export interface components {
             slug: string;
             /** Name */
             name: string;
-            /** Has Boundary */
-            has_boundary: boolean;
+            /**
+             * Area Kind
+             * @description "boundary": a complete OSM outline. "approximate": a circle around an OSM point; the UI must say so.
+             * @enum {string}
+             */
+            area_kind: "boundary" | "approximate";
             /** Place Count */
             place_count: number;
+        };
+        /** MultiPolygonGeometry */
+        MultiPolygonGeometry: {
+            /**
+             * Type
+             * @default MultiPolygon
+             * @constant
+             */
+            type: "MultiPolygon";
+            /**
+             * Coordinates
+             * @description GeoJSON MultiPolygon rings of [longitude, latitude]
+             */
+            coordinates: [
+                number,
+                number
+            ][][][];
         };
         /** PlaceDetail */
         PlaceDetail: {

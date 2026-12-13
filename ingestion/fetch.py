@@ -3,17 +3,18 @@
 Usage (from the repo root):
     uv run --project ingestion python -m ingestion.fetch osm
     uv run --project ingestion python -m ingestion.fetch osm --category cafe --category museum
+    uv run --project ingestion python -m ingestion.fetch localities
 """
 
 import argparse
 import sys
 
-from ingestion.sources import osm
+from ingestion.sources import osm, osm_localities
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m ingestion.fetch", description=__doc__)
-    parser.add_argument("source", choices=["osm"])
+    parser.add_argument("source", choices=["osm", "localities"])
     parser.add_argument(
         "--category",
         action="append",
@@ -21,6 +22,16 @@ def main(argv: list[str] | None = None) -> int:
         help="Fetch only this category (repeatable). Default: all.",
     )
     args = parser.parse_args(argv)
+
+    if args.source == "localities":
+        if args.category:
+            parser.error("--category only applies to osm")
+        try:
+            osm_localities.fetch()
+        except osm_localities.OsmApiError as exc:
+            print(f"Fetch failed: {exc}", file=sys.stderr)
+            return 1
+        return 0
 
     try:
         osm.fetch(args.category)

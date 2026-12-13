@@ -1,0 +1,19 @@
+{
+  "source": "osm",
+  "endpoint": "https://api.openstreetmap.org/api/0.6",
+  "fetched_at": "2026-12-13T19:32:02.490533+00:00",
+  "finished_at": "2026-12-13T19:32:21.866982+00:00",
+  "files": {
+    "node-448991617.json": "/node/448991617.json",
+    "node-429918282.json": "/node/429918282.json",
+    "node-456016994.json": "/node/456016994.json",
+    "relation-17168010-full.json": "/relation/17168010/full.json",
+    "node-377219489.json": "/node/377219489.json",
+    "node-429853334.json": "/node/429853334.json",
+    "node-429853335.json": "/node/429853335.json",
+    "node-447032046.json": "/node/447032046.json",
+    "node-6400857554.json": "/node/6400857554.json",
+    "node-427595936.json": "/node/427595936.json",
+    "node-12816045429.json": "/node/12816045429.json"
+  }
+}

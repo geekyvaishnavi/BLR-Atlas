@@ -59,10 +59,10 @@ def _migrate() -> None:
 
 
 def _seed() -> None:
-    from sqlalchemy import insert, text
+    from sqlalchemy import func, insert, text
 
     from app.db import engine
-    from app.models import DataImport, Place, PlaceAmenity
+    from app.models import DataImport, Locality, Place, PlaceAmenity
 
     data = json.loads(FIXTURE.read_text())
     with engine.begin() as conn:
@@ -79,6 +79,16 @@ def _seed() -> None:
             )
             for a in amenities:
                 conn.execute(insert(PlaceAmenity).values(place_id=place_id, **a))
+        for row in data["localities"]:
+            row = dict(row)
+            conn.execute(
+                insert(Locality).values(
+                    **{k: v for k, v in row.items() if not k.endswith("_wkt")},
+                    boundary_geometry=func.ST_GeogFromText(row["area_wkt"]),
+                    centre=func.ST_GeogFromText(row["centre_wkt"]),
+                    last_updated=IMPORTED_AT,
+                )
+            )
         conn.execute(
             insert(DataImport).values(
                 source="osm",

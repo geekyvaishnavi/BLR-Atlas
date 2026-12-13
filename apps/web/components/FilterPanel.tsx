@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { CATEGORIES } from "@/lib/categories";
 import { humanize } from "@/lib/place-format";
@@ -63,9 +64,17 @@ export default function FilterPanel() {
 
       {localities && localities.length > 0 && (
         <section className="space-y-2">
-          <label htmlFor={`${id}-locality`} className={headingClass}>
-            Locality
-          </label>
+          <div className="flex items-baseline justify-between gap-2">
+            <label htmlFor={`${id}-locality`} className={headingClass}>
+              Locality
+            </label>
+            <Link
+              href="/localities"
+              className="rounded text-sm text-zinc-600 underline decoration-zinc-300 underline-offset-2 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none"
+            >
+              Explore neighbourhoods
+            </Link>
+          </div>
           <select
             id={`${id}-locality`}
             value={applied.locality ?? ""}

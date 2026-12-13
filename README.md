@@ -58,7 +58,7 @@ Read-only FastAPI app (`apps/api`). Interactive docs at http://localhost:8000/do
 | `GET /places?bbox=w,s,e,n&categories=&locality=&amenities=&cuisine=&limit=` | GeoJSON points (id, name, category) |
 | `GET /places/{id}` | Full detail with amenities, images, source, licence, attribution |
 | `GET /search?q=` | Up to 10 suggestions: categories, localities, places |
-| `GET /localities`, `GET /localities/{slug}` | Localities and category counts (filled in Phase 9) |
+| `GET /localities`, `GET /localities/{slug}` | Localities (area, how it was drawn, source) and category counts |
 | `GET /meta/filters?categories=` | Filters that have data for those categories, plus cuisines |
 | `GET /meta/sources` | Sources, licences, last successful import |
 

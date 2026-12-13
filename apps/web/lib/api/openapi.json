@@ -657,37 +657,102 @@
             "type": "string",
             "title": "Name"
           },
-          "source": {
+          "area_kind": {
             "type": "string",
-            "title": "Source"
+            "enum": [
+              "boundary",
+              "approximate"
+            ],
+            "title": "Area Kind"
+          },
+          "area": {
+            "$ref": "#/components/schemas/MultiPolygonGeometry",
+            "description": "The area places are matched against."
           },
           "bbox": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Bbox",
+            "description": "[west, south, east, north]"
+          },
+          "centre": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Centre",
+            "description": "[longitude, latitude] of the OSM point"
+          },
+          "centre_label": {
             "anyOf": [
               {
-                "prefixItems": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ],
-                "type": "array",
-                "maxItems": 4,
-                "minItems": 4
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Bbox",
-            "description": "[west, south, east, north] of the boundary, if there is one."
+            "title": "Centre Label",
+            "description": "What the centre is, when it isn't the locality's own OSM point."
+          },
+          "radius_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Radius M",
+            "description": "Radius of an approximate area, in metres."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "licence": {
+            "type": "string",
+            "title": "Licence"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution"
+          },
+          "last_updated": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Updated"
           },
           "place_count": {
             "type": "integer",
@@ -705,8 +770,18 @@
         "required": [
           "slug",
           "name",
-          "source",
+          "area_kind",
+          "area",
           "bbox",
+          "centre",
+          "centre_label",
+          "radius_m",
+          "source",
+          "source_id",
+          "source_url",
+          "licence",
+          "attribution",
+          "last_updated",
           "place_count",
           "category_counts"
         ],
@@ -740,9 +815,14 @@
             "type": "string",
             "title": "Name"
           },
-          "has_boundary": {
-            "type": "boolean",
-            "title": "Has Boundary"
+          "area_kind": {
+            "type": "string",
+            "enum": [
+              "boundary",
+              "approximate"
+            ],
+            "title": "Area Kind",
+            "description": "\"boundary\": a complete OSM outline. \"approximate\": a circle around an OSM point; the UI must say so."
           },
           "place_count": {
             "type": "integer",
@@ -753,10 +833,49 @@
         "required": [
           "slug",
           "name",
-          "has_boundary",
+          "area_kind",
           "place_count"
         ],
         "title": "LocalitySummary"
+      },
+      "MultiPolygonGeometry": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "MultiPolygon",
+            "title": "Type",
+            "default": "MultiPolygon"
+          },
+          "coordinates": {
+            "items": {
+              "items": {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Coordinates",
+            "description": "GeoJSON MultiPolygon rings of [longitude, latitude]"
+          }
+        },
+        "type": "object",
+        "required": [
+          "coordinates"
+        ],
+        "title": "MultiPolygonGeometry"
       },
       "PlaceDetail": {
         "properties": {
