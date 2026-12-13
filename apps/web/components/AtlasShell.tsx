@@ -5,82 +5,72 @@ import { Suspense, useCallback, useState } from "react";
 import type { MapFocus } from "@/lib/map-focus";
 import BottomSheet from "./BottomSheet";
 import CategoryChips, { CategoryChipList } from "./CategoryChips";
+import FilterCard from "./FilterCard";
 import FilterPanel from "./FilterPanel";
-import FilterSidebar from "./FilterSidebar";
-import Icon from "./Icon";
+import FiltersButton from "./FiltersButton";
+import Logo from "./Logo";
 import PlacesMap from "./PlacesMap";
 import SearchBar, { SearchBarFallback } from "./SearchBar";
 
 /**
  * Map-first layout (PRODUCT.md §9).
  *
- * One component tree serves both breakpoints. The header is in normal flow on
- * desktop and floats over the full-screen map on mobile (< md / 768px), so
- * search and chips each render only once.
+ * The map fills the screen at every size; everything else floats over it.
+ * Desktop: a card top-left (logo, search), with filters in a card below it
+ * when open; the chip row (Filters, then categories) along the top; place
+ * details in a card on the right. Mobile: floating search and chips, filters
+ * and details in bottom sheets. Search and chips each render only once.
  */
 export default function AtlasShell() {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
+  // One switch for both: the card shows on desktop, the sheet on mobile.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   // Search results ask the map to move; each request is a new object.
   const [mapFocus, setMapFocus] = useState<MapFocus | null>(null);
 
-  const closeFiltersSheet = useCallback(() => setFiltersSheetOpen(false), []);
+  const closeFilters = useCallback(() => setFiltersOpen(false), []);
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-zinc-100 text-zinc-900">
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 p-3 md:pointer-events-auto md:static md:gap-3 md:border-b md:border-zinc-200 md:bg-white md:px-4 md:py-3">
-        <div className="flex items-center gap-2 md:gap-6">
+    <div className="relative h-dvh overflow-hidden bg-zinc-100 text-zinc-900">
+      <Suspense fallback={<main className="absolute inset-0 bg-zinc-100" />}>
+        <PlacesMap focus={mapFocus} onFocusMap={setMapFocus} />
+      </Suspense>
+
+      {/* Mobile: the search. Desktop: the left column of cards. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-3 md:right-auto md:bottom-0 md:flex md:w-[24rem] md:flex-col md:gap-3">
+        <header className="pointer-events-auto flex shrink-0 flex-col md:gap-3 md:rounded-2xl md:bg-white md:p-3 md:shadow-float md:ring-1 md:ring-black/5">
           <Link
             href="/"
-            className="hidden shrink-0 items-center gap-1.5 text-lg font-semibold tracking-tight md:flex"
+            aria-label="BLR Atlas home"
+            className="hidden rounded-lg px-1 pt-0.5 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none md:flex"
           >
-            <Icon name="pin" className="size-5 text-zinc-900" />
-            BLR Atlas
+            <Logo />
           </Link>
-          <Suspense
-            fallback={<SearchBarFallback className="pointer-events-auto min-w-0 flex-1 md:max-w-xl" />}
-          >
-            <SearchBar
-              className="pointer-events-auto min-w-0 flex-1 md:max-w-xl"
-              onFocusMap={setMapFocus}
-            />
+          <Suspense fallback={<SearchBarFallback />}>
+            <SearchBar onFocusMap={setMapFocus} />
           </Suspense>
-          <button
-            type="button"
-            onClick={() => setFiltersSheetOpen(true)}
-            aria-label="Open filters"
-            className="pointer-events-auto flex size-11 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 shadow-sm focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none md:hidden"
-          >
-            <Icon name="filters" className="size-5" />
-          </button>
-        </div>
-        <Suspense fallback={<CategoryChipList selected={[]} className="pointer-events-auto" />}>
-          <CategoryChips className="pointer-events-auto" />
-        </Suspense>
-      </header>
+        </header>
 
-      <div className="relative flex min-h-0 flex-1">
-        <FilterSidebar
-          open={sidebarOpen}
-          onToggle={() => setSidebarOpen((o) => !o)}
-          className="hidden md:flex"
-        >
+        <FilterCard id={FILTER_CARD_ID} open={filtersOpen} onClose={closeFilters} className="hidden md:flex">
           <Suspense>
             <FilterPanel />
           </Suspense>
-        </FilterSidebar>
+        </FilterCard>
+      </div>
 
-        <Suspense fallback={<main className="relative min-w-0 flex-1 bg-zinc-100" />}>
-          <PlacesMap focus={mapFocus} />
+      {/* Filters stays pinned; the categories scroll beside it. */}
+      <div className="absolute inset-x-0 top-16 z-10 flex items-center gap-2 px-3 md:top-3 md:right-3 md:left-[24rem] md:px-0">
+        <FiltersButton
+          open={filtersOpen}
+          onClick={() => setFiltersOpen((o) => !o)}
+          controls={FILTER_CARD_ID}
+        />
+        <span aria-hidden="true" className="h-6 w-px shrink-0 bg-zinc-300" />
+        <Suspense fallback={<CategoryChipList selected={[]} className="min-w-0 flex-1" />}>
+          <CategoryChips className="min-w-0 flex-1" />
         </Suspense>
       </div>
 
-      <BottomSheet
-        open={filtersSheetOpen}
-        title="Filters"
-        onClose={closeFiltersSheet}
-        className="md:hidden"
-      >
+      <BottomSheet open={filtersOpen} title="Filters" onClose={closeFilters} className="md:hidden">
         <Suspense>
           <FilterPanel />
         </Suspense>
@@ -88,3 +78,5 @@ export default function AtlasShell() {
     </div>
   );
 }
+
+const FILTER_CARD_ID = "filters-card";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { BBox } from "@/lib/api/client";
 import type { MapFocus } from "@/lib/map-focus";
@@ -13,6 +13,13 @@ import { usePlaceDetail } from "@/lib/use-place-detail";
 import { usePlaces } from "@/lib/use-places";
 import { useSelectedCategories } from "@/lib/use-selected-categories";
 import { useSelectedPlace } from "@/lib/use-selected-place";
+import {
+  currentPosition,
+  isInBengaluru,
+  locateUser,
+  locateUserOnce,
+  useUserLocation,
+} from "@/lib/use-user-location";
 import BottomSheet from "./BottomSheet";
 import DetailPanel from "./DetailPanel";
 import MapStatus from "./MapStatus";
@@ -25,7 +32,15 @@ import PlaceDetail from "./PlaceDetail";
  * filters, the selected place and the map position all live in the URL, so
  * a refresh or a shared link shows the same thing. Must sit inside <Suspense>.
  */
-export default function PlacesMap({ focus = null }: { focus?: MapFocus | null }) {
+type PlacesMapProps = {
+  focus?: MapFocus | null;
+  /** Ask the map to move (e.g. to your location). */
+  onFocusMap?: (focus: MapFocus) => void;
+};
+
+const LOCATE_ZOOM = 15;
+
+export default function PlacesMap({ focus = null, onFocusMap }: PlacesMapProps) {
   const searchParams = useSearchParams();
   // Read once: afterwards the map owns its position and writes it back.
   const [initialView] = useState(() => parseMapView(searchParams.get(MAP_PARAM)));
@@ -40,13 +55,73 @@ export default function PlacesMap({ focus = null }: { focus?: MapFocus | null })
   );
   const { selectedId, select, clear } = useSelectedPlace();
 
-  const radiusM = applied.withinKm ? applied.withinKm * 1000 : null;
+  // "My location": ask the browser once (also when opening a ?from=me link).
+  const fromMe = applied.distanceFrom === "me";
+  useEffect(() => {
+    if (fromMe) locateUserOnce();
+  }, [fromMe]);
+  // The same object until a new fix arrives, so the map doesn't refit for nothing.
+  const location = useUserLocation();
+  const position = currentPosition(location);
+
+  // "Show my location" button: fly there once a position is known.
+  const locatePendingRef = useRef(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const onLocate = useCallback(() => {
+    setNotice(null);
+    locatePendingRef.current = true;
+    locateUser();
+  }, []);
+  useEffect(() => {
+    if (!locatePendingRef.current) return;
+    let message: string | null = null;
+    if (position) {
+      if (isInBengaluru(position)) {
+        onFocusMap?.({
+          kind: "point",
+          longitude: position.longitude,
+          latitude: position.latitude,
+          zoom: LOCATE_ZOOM,
+        });
+      } else {
+        message = "You seem to be outside Bengaluru, so there's nothing to show around you.";
+      }
+    } else if (location.status === "denied") {
+      message = "Location access is blocked. Allow it for this site in your browser settings.";
+    } else if (location.status === "unavailable" || location.status === "error") {
+      message = "Couldn't find your location. Try again in a moment.";
+    } else {
+      return; // still looking
+    }
+    locatePendingRef.current = false;
+    // A one-off message about the browser's answer, not state derived from props.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (message) setNotice(message);
+  }, [position, location.status, onFocusMap]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const radiusCentre = useMemo<[number, number] | null>(
+    () => (fromMe && position ? [position.longitude, position.latitude] : null),
+    [fromMe, position],
+  );
+
+  // Until your location is known, the distance can't be measured from it, so
+  // it isn't applied (the filter panel says so) rather than guessed.
+  const near: [number, number] | null = fromMe
+    ? radiusCentre
+    : view
+      ? [view.centre.longitude, view.centre.latitude]
+      : null;
+  const radiusM = applied.withinKm && near ? applied.withinKm * 1000 : null;
   const places = usePlaces(view?.bbox ?? null, {
     categories,
     amenities: applied.amenities,
     cuisines: applied.cuisines,
     locality: applied.locality,
-    near: radiusM && view ? [view.centre.longitude, view.centre.latitude] : null,
+    near: radiusM ? near : null,
     radiusM,
   });
   const detail = usePlaceDetail(selectedId);
@@ -94,27 +169,39 @@ export default function PlacesMap({ focus = null }: { focus?: MapFocus | null })
     applied.amenities.length > 0 ||
     applied.cuisines.length > 0 ||
     applied.locality !== null ||
-    applied.withinKm !== null;
+    radiusM !== null;
 
   return (
     <>
-      <main className="relative min-w-0 flex-1">
+      {/* data-detail-open moves the map controls clear of the details card (globals.css). */}
+      <main className="absolute inset-0" data-detail-open={selectedId !== null}>
         <MapViewLoader
           className="absolute inset-0"
           initialView={initialView}
           radiusM={radiusM}
+          radiusCentre={radiusCentre}
+          userLocation={position}
           places={places.data}
           selectedPlace={selectedPoint}
           focus={focus}
           onViewChange={onViewChange}
           onSelectPlace={select}
+          onLocate={onLocate}
+          locating={location.status === "locating"}
         />
         <MapStatus
           state={places}
           filtering={filtering}
           onRetry={places.retry}
-          className="absolute inset-x-0 bottom-10 z-10 px-4"
+          className="absolute inset-x-0 bottom-12 z-10 px-4"
         />
+        {notice && (
+          <div role="alert" className="absolute inset-x-0 bottom-24 z-10 flex justify-center px-4">
+            <p className="max-w-[calc(100vw-2rem)] rounded-2xl bg-zinc-900 px-4 py-2 text-sm text-white shadow-float">
+              {notice}
+            </p>
+          </div>
+        )}
       </main>
 
       {/* Desktop: right panel. Mobile: bottom sheet. Each hides itself at the other size. */}

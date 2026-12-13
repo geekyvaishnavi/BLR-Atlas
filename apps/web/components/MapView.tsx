@@ -5,12 +5,17 @@ import { useEffect, useRef, useState } from "react";
 import {
   MapLibreMap,
   NavigationControl,
+  Popup,
   setWorkerUrl,
   type GeoJSONSource,
+  type IControl,
   type MapLayerMouseEvent,
+  type PaddingOptions,
 } from "maplibre-gl";
 import type { BBox } from "@/lib/api/client";
 import type { PlaceFeatureCollection } from "@/lib/api/types";
+import { CATEGORIES } from "@/lib/categories";
+import { addMarkerImages } from "@/lib/map-markers";
 import type { MapFocus } from "@/lib/map-focus";
 import { DEFAULT_VIEW, type MapViewState } from "@/lib/map-view";
 import {
@@ -26,8 +31,10 @@ import {
   PLACES_SOURCE,
   SELECTED_LAYER,
   SELECTED_SOURCE,
+  USER_LOCATION_SOURCE,
   circleData,
   clusterCountLayer,
+  clusterHaloLayer,
   clusterLayer,
   distanceFillLayer,
   distanceLineLayer,
@@ -38,7 +45,12 @@ import {
   selectedHaloLayer,
   selectedLayer,
   selectedSource,
+  userAccuracyLayer,
+  userDotLayer,
+  userLocationData,
+  userLocationSource,
   type SelectedPoint,
+  type UserPoint,
 } from "@/lib/map-layers";
 
 setWorkerUrl(MAPLIBRE_WORKER_URL);
@@ -49,8 +61,16 @@ export type MapViewProps = {
   className?: string;
   /** Where to start; read once when the map is created. */
   initialView?: MapViewState;
-  /** Draw a circle of this many metres around the map centre. */
+  /** Draw a circle of this many metres around `radiusCentre`, or the map centre. */
   radiusM?: number | null;
+  /**
+   * [longitude, latitude] to keep the circle fixed on (e.g. your location).
+   * When it or the radius changes, the map fits the circle. Null: the circle
+   * follows the map centre.
+   */
+  radiusCentre?: [number, number] | null;
+  /** Your location, drawn as a dot with an accuracy halo. */
+  userLocation?: UserPoint | null;
   places?: PlaceFeatureCollection | null;
   /** Drawn as its own pin, whatever the filters or clusters. */
   selectedPlace?: SelectedPoint | null;
@@ -59,6 +79,10 @@ export type MapViewProps = {
   /** Called once the map is ready and after every move. */
   onViewChange?: (change: MapViewChange) => void;
   onSelectPlace?: (id: number) => void;
+  /** "Show my location" button: shown when given. */
+  onLocate?: () => void;
+  /** The location is being looked up (the button pulses). */
+  locating?: boolean;
 };
 
 /**
@@ -69,11 +93,15 @@ export default function MapView({
   className,
   initialView = DEFAULT_VIEW,
   radiusM = null,
+  radiusCentre = null,
+  userLocation = null,
   places = null,
   selectedPlace = null,
   focus = null,
   onViewChange,
   onSelectPlace,
+  onLocate,
+  locating = false,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -82,13 +110,19 @@ export default function MapView({
   // The map is created once; it calls the latest callbacks through refs.
   const onViewChangeRef = useRef(onViewChange);
   const onSelectPlaceRef = useRef(onSelectPlace);
+  const onLocateRef = useRef(onLocate);
+  const locateControlRef = useRef<LocateControl | null>(null);
   const initialViewRef = useRef(initialView);
   const radiusRef = useRef(radiusM);
+  const fixedCentreRef = useRef(radiusCentre !== null);
   useEffect(() => {
     onViewChangeRef.current = onViewChange;
     onSelectPlaceRef.current = onSelectPlace;
+    onLocateRef.current = onLocate;
     radiusRef.current = radiusM;
+    fixedCentreRef.current = radiusCentre !== null;
   });
+  const [centreLng, centreLat] = radiusCentre ?? [null, null];
 
   useEffect(() => {
     const container = containerRef.current;
@@ -105,6 +139,10 @@ export default function MapView({
     });
     mapRef.current = map;
     map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
+    // Bottom corners stack upwards: added later, sits above the zoom buttons.
+    const locateControl = new LocateControl(() => onLocateRef.current?.());
+    locateControlRef.current = locateControl;
+    map.addControl(locateControl, "bottom-right");
 
     const reportView = () => {
       const b = map.getBounds();
@@ -140,25 +178,71 @@ export default function MapView({
     const setPointer = () => (map.getCanvas().style.cursor = "pointer");
     const clearPointer = () => (map.getCanvas().style.cursor = "");
 
+    // Hovering a point shows its name and category, so the map can be read
+    // without opening every place. Mouse only: on touch a tap selects.
+    const tooltip = new Popup({
+      closeButton: false,
+      closeOnClick: false,
+      offset: 14,
+      maxWidth: "260px",
+      className: "place-tooltip",
+    });
+    let hoveredId: unknown = null;
+    const showTooltip = (e: MapLayerMouseEvent) => {
+      const feature = e.features?.[0];
+      if (!feature || feature.geometry.type !== "Point") return;
+      if (feature.properties.id === hoveredId) return;
+      hoveredId = feature.properties.id;
+      const category = CATEGORIES.find((c) => c.id === feature.properties.category);
+      const content = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = String(feature.properties.name ?? "");
+      content.append(name);
+      if (category) {
+        const label = document.createElement("span");
+        label.textContent = category.label;
+        label.style.setProperty("--dot", category.color);
+        content.append(label);
+      }
+      tooltip
+        .setLngLat(feature.geometry.coordinates as [number, number])
+        .setDOMContent(content)
+        .addTo(map);
+    };
+    const hideTooltip = () => {
+      hoveredId = null;
+      tooltip.remove();
+    };
+
     map.on("load", () => {
       map.addSource(DISTANCE_SOURCE, distanceSource);
       map.addLayer(distanceFillLayer);
       map.addLayer(distanceLineLayer);
+      map.addSource(USER_LOCATION_SOURCE, userLocationSource);
+      map.addLayer(userAccuracyLayer);
+      addMarkerImages(map);
       map.addSource(PLACES_SOURCE, placesSource);
+      map.addLayer(clusterHaloLayer);
       map.addLayer(clusterLayer);
       map.addLayer(clusterCountLayer);
       map.addLayer(pointLayer);
       map.addSource(SELECTED_SOURCE, selectedSource);
       map.addLayer(selectedHaloLayer);
       map.addLayer(selectedLayer);
+      map.addLayer(userDotLayer);
       for (const layer of [CLUSTER_LAYER, POINT_LAYER, SELECTED_LAYER]) {
         map.on("mouseenter", layer, setPointer);
         map.on("mouseleave", layer, clearPointer);
       }
       map.on("click", CLUSTER_LAYER, onClusterClick);
       map.on("click", POINT_LAYER, onPointClick);
+      if (window.matchMedia("(hover: hover)").matches) {
+        map.on("mousemove", POINT_LAYER, showTooltip);
+        map.on("mouseleave", POINT_LAYER, hideTooltip);
+        map.on("movestart", hideTooltip);
+      }
       map.on("moveend", reportView);
-      map.on("move", () => radiusRef.current && drawCircle());
+      map.on("move", () => radiusRef.current && !fixedCentreRef.current && drawCircle());
       setReady(true);
       reportView();
     });
@@ -171,6 +255,7 @@ export default function MapView({
       resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
+      locateControlRef.current = null;
     };
   }, []);
 
@@ -190,8 +275,34 @@ export default function MapView({
     const map = mapRef.current;
     if (!ready || !map) return;
     const c = map.getCenter();
-    void map.getSource<GeoJSONSource>(DISTANCE_SOURCE)?.setData(circleData([c.lng, c.lat], radiusM));
-  }, [ready, radiusM]);
+    const centre: [number, number] =
+      centreLng !== null && centreLat !== null ? [centreLng, centreLat] : [c.lng, c.lat];
+    const circle = circleData(centre, radiusM);
+    void map.getSource<GeoJSONSource>(DISTANCE_SOURCE)?.setData(circle);
+
+    // A fixed circle (around you) may be off screen: bring all of it into view.
+    if (centreLng === null || !radiusM) return;
+    const ring = (circle.features[0].geometry as GeoJSON.Polygon).coordinates[0];
+    const lngs = ring.map((p) => p[0]);
+    const lats = ring.map((p) => p[1]);
+    map.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      { padding: 40, animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches },
+    );
+  }, [ready, radiusM, centreLng, centreLat]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const source = mapRef.current?.getSource<GeoJSONSource>(USER_LOCATION_SOURCE);
+    void source?.setData(userLocationData(userLocation));
+  }, [ready, userLocation]);
+
+  useEffect(() => {
+    locateControlRef.current?.setLocating(locating);
+  }, [ready, locating]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -202,6 +313,7 @@ export default function MapView({
       map.flyTo({
         center: [focus.longitude, focus.latitude],
         zoom: Math.max(map.getZoom(), focus.zoom),
+        padding: overlayPadding(focus.withDetails ?? false),
         animate,
       });
     } else {
@@ -211,7 +323,7 @@ export default function MapView({
           [west, south],
           [east, north],
         ],
-        { padding: 40, animate },
+        { padding: overlayPadding(false, 40), animate },
       );
     }
   }, [ready, focus]);
@@ -223,4 +335,62 @@ export default function MapView({
       <div ref={containerRef} className="h-full w-full" />
     </div>
   );
+}
+
+/**
+ * Map space covered by the floating UI (AtlasShell, DetailPanel, BottomSheet),
+ * so a place we move to lands where it can be seen. Approximate on purpose.
+ */
+function overlayPadding(withDetails: boolean, extra = 0): PaddingOptions {
+  const desktop = window.matchMedia("(min-width: 48rem)").matches;
+  const pad = desktop
+    ? { top: 60, right: withDetails ? 408 : 0, bottom: 0, left: 0 }
+    : { top: 112, right: 0, bottom: withDetails ? Math.round(window.innerHeight * 0.45) : 0, left: 0 };
+  return {
+    top: pad.top + extra,
+    right: pad.right + extra,
+    bottom: pad.bottom + extra,
+    left: pad.left + extra,
+  };
+}
+
+/** "Show my location" button, styled like MapLibre's own controls. */
+class LocateControl implements IControl {
+  private readonly onClick: () => void;
+  private container: HTMLDivElement | null = null;
+  private button: HTMLButtonElement | null = null;
+
+  constructor(onClick: () => void) {
+    this.onClick = onClick;
+  }
+
+  onAdd(): HTMLElement {
+    const container = document.createElement("div");
+    container.className = "maplibregl-ctrl maplibregl-ctrl-group";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "maplibregl-ctrl-geolocate";
+    button.title = "Show my location";
+    button.setAttribute("aria-label", "Show my location");
+    const icon = document.createElement("span");
+    icon.className = "maplibregl-ctrl-icon";
+    icon.setAttribute("aria-hidden", "true");
+    button.append(icon);
+    button.addEventListener("click", this.onClick);
+    container.append(button);
+    this.container = container;
+    this.button = button;
+    return container;
+  }
+
+  onRemove(): void {
+    this.container?.remove();
+    this.container = null;
+    this.button = null;
+  }
+
+  setLocating(locating: boolean): void {
+    this.button?.classList.toggle("maplibregl-ctrl-geolocate-waiting", locating);
+    this.button?.setAttribute("aria-busy", String(locating));
+  }
 }

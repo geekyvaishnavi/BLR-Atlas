@@ -75,6 +75,19 @@ export default function SearchBar({ className = "", onFocusMap }: SearchBarProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
+  // "/" anywhere (outside a text field) jumps to search, as on many sites.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? "")) return;
+      e.preventDefault();
+      inputRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const close = () => {
     setOpen(false);
     setActiveIndex(-1);
@@ -87,7 +100,7 @@ export default function SearchBar({ className = "", onFocusMap }: SearchBarProps
       const { id, name, longitude, latitude } = option.item;
       setQuery(name);
       select(id);
-      onFocusMap?.({ kind: "point", longitude, latitude, zoom: PLACE_FOCUS_ZOOM });
+      onFocusMap?.({ kind: "point", longitude, latitude, zoom: PLACE_FOCUS_ZOOM, withDetails: true });
     } else if (option.kind === "category") {
       setQuery("");
       if (isCategoryId(option.item.id)) toggleCategory(option.item.id);
@@ -158,7 +171,7 @@ export default function SearchBar({ className = "", onFocusMap }: SearchBarProps
         aria-activedescendant={showPopup && active >= 0 ? optionId(active) : undefined}
         autoComplete="off"
         spellCheck={false}
-        placeholder="Search places, localities, categories"
+        placeholder="Search Bengaluru"
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -168,11 +181,12 @@ export default function SearchBar({ className = "", onFocusMap }: SearchBarProps
         onFocus={() => setOpen(true)}
         onBlur={close}
         onKeyDown={onKeyDown}
-        className="h-11 w-full rounded-full border border-zinc-200 bg-white pr-4 pl-10 text-[15px] text-zinc-900 shadow-sm placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/10 focus:outline-none md:h-10 md:shadow-none"
+        className="h-11 w-full rounded-full border border-transparent bg-white pr-4 pl-10 text-[15px] text-zinc-900 shadow-float placeholder:text-zinc-400 focus:border-zinc-300 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none md:h-10 md:rounded-xl md:bg-zinc-100 md:pr-10 md:shadow-none md:focus:bg-white"
       />
+      {!query && !open && <SlashHint />}
 
       <div
-        className={`absolute inset-x-0 top-full z-40 mt-2 max-h-[60dvh] overflow-y-auto rounded-2xl bg-white py-1 shadow-lg ring-1 ring-zinc-200 ${
+        className={`absolute inset-x-0 top-full z-40 mt-2 max-h-[60dvh] overflow-y-auto rounded-2xl bg-white py-1 shadow-float ring-1 ring-black/5 ${
           showPopup && (options.length > 0 || message) ? "" : "hidden"
         }`}
         // Keep focus in the input when clicking a suggestion.
@@ -273,6 +287,18 @@ function OptionContent({
   );
 }
 
+/** Desktop hint that "/" focuses search. Decorative: the shortcut is a convenience. */
+function SlashHint() {
+  return (
+    <kbd
+      aria-hidden="true"
+      className="pointer-events-none absolute top-1/2 right-3 hidden size-5 -translate-y-1/2 items-center justify-center rounded-md border border-zinc-300 bg-white font-sans text-xs text-zinc-400 md:flex"
+    >
+      /
+    </kbd>
+  );
+}
+
 /** Same look, before the URL is read (Suspense fallback). */
 export function SearchBarFallback({ className = "" }: { className?: string }) {
   return (
@@ -285,8 +311,8 @@ export function SearchBarFallback({ className = "" }: { className?: string }) {
         type="search"
         disabled
         aria-label="Search places, localities and categories"
-        placeholder="Search places, localities, categories"
-        className="h-11 w-full rounded-full border border-zinc-200 bg-white pr-4 pl-10 text-[15px] shadow-sm placeholder:text-zinc-400 md:h-10 md:shadow-none"
+        placeholder="Search Bengaluru"
+        className="h-11 w-full rounded-full border border-transparent bg-white pr-4 pl-10 text-[15px] shadow-float placeholder:text-zinc-400 md:h-10 md:rounded-xl md:bg-zinc-100 md:shadow-none"
       />
     </div>
   );

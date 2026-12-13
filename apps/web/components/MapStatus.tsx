@@ -54,7 +54,7 @@ export default function MapStatus({ state, filtering = false, onRetry, className
       className={`pointer-events-none flex justify-center ${className}`}
     >
       {content && (
-        <div className="pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-white/95 px-4 py-2 text-sm text-zinc-800 shadow-md ring-1 ring-zinc-200">
+        <div className="pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-white px-4 py-2 text-sm text-zinc-700 shadow-float ring-1 ring-black/5">
           {content}
         </div>
       )}

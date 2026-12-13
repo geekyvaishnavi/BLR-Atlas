@@ -19,12 +19,18 @@ const REDUNDANT_SUBCATEGORIES = new Set([
   "library",
   "museum",
   "attraction",
+  "coworking_space",
+  "coworking",
+  "hotel",
+  "lake",
 ]);
 const SUBCATEGORY_LABELS: Record<string, string> = {
   gallery: "Art gallery",
   marketplace: "Market",
   pitch: "Sports ground",
   arts_centre: "Arts centre",
+  coffee: "Coffee shop",
+  tea: "Tea shop",
 };
 
 export function subcategoryLabel(subcategory: string | null): string | null {

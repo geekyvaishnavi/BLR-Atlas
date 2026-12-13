@@ -3,9 +3,17 @@
 import { useId, useState } from "react";
 import { CATEGORIES } from "@/lib/categories";
 import { humanize } from "@/lib/place-format";
+import { countActiveFilters } from "@/lib/use-active-filter-count";
 import { useAvailableFilters } from "@/lib/use-available-filters";
 import { DISTANCE_STEPS_KM, effectiveFilters, useFilters } from "@/lib/use-filters";
 import { useSelectedCategories } from "@/lib/use-selected-categories";
+import {
+  currentPosition,
+  isInBengaluru,
+  locateUser,
+  useUserLocation,
+  type UserLocationState,
+} from "@/lib/use-user-location";
 
 const CUISINES_SHOWN = 12;
 
@@ -18,17 +26,17 @@ const CUISINES_SHOWN = 12;
 export default function FilterPanel() {
   const id = useId();
   const { selected: categories } = useSelectedCategories();
-  const { filters, setLocality, setWithinKm, toggleAmenity, toggleCuisine, clear } = useFilters();
+  const { filters, setLocality, setWithinKm, setDistanceFrom, toggleAmenity, toggleCuisine, clear } =
+    useFilters();
+  const location = useUserLocation();
   const { available, localities } = useAvailableFilters(categories);
   const applied = effectiveFilters(filters, available, localities);
   const [showAllCuisines, setShowAllCuisines] = useState(false);
 
-  const activeCount =
-    (applied.locality ? 1 : 0) +
-    (applied.withinKm ? 1 : 0) +
-    applied.amenities.length +
-    applied.cuisines.length;
+  const activeCount = countActiveFilters(applied);
   const stepIndex = applied.withinKm ? DISTANCE_STEPS_KM.indexOf(applied.withinKm as never) + 1 : 0;
+  const fromMe = applied.distanceFrom === "me";
+  const fromLabel = fromMe ? "your location" : "the map centre";
 
   const cuisines = available?.cuisines ?? [];
   // Keep chosen cuisines visible even if they're outside the top list.
@@ -83,6 +91,39 @@ export default function FilterPanel() {
             {applied.withinKm ? `Within ${applied.withinKm} km` : "Any distance"}
           </span>
         </div>
+        <div
+          role="radiogroup"
+          aria-label="Measure distance from"
+          className="grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1"
+        >
+          {(
+            [
+              ["centre", "Map centre"],
+              ["me", "My location"],
+            ] as const
+          ).map(([value, label]) => {
+            const on = applied.distanceFrom === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => {
+                  setDistanceFrom(value);
+                  // Ask straight from the click, so the browser prompt follows the tap.
+                  if (value === "me" && !currentPosition(location)) locateUser();
+                }}
+                className={`flex h-8 items-center justify-center gap-1.5 rounded-md text-xs font-medium focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none ${
+                  on ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900"
+                }`}
+              >
+                {value === "me" && <LocationIcon />}
+                {label}
+              </button>
+            );
+          })}
+        </div>
         <input
           id={`${id}-distance`}
           type="range"
@@ -91,7 +132,7 @@ export default function FilterPanel() {
           step={1}
           value={stepIndex}
           aria-valuetext={
-            applied.withinKm ? `Within ${applied.withinKm} km of the map centre` : "Any distance"
+            applied.withinKm ? `Within ${applied.withinKm} km of ${fromLabel}` : "Any distance"
           }
           onChange={(e) => {
             const i = Number(e.target.value);
@@ -99,7 +140,11 @@ export default function FilterPanel() {
           }}
           className="w-full accent-zinc-900"
         />
-        <p className="text-xs text-zinc-500">Measured from the centre of the map.</p>
+        {fromMe ? (
+          <LocationStatus state={location} />
+        ) : (
+          <p className="text-xs text-zinc-500">Measured from the centre of the map.</p>
+        )}
       </section>
 
       {available === null ? (
@@ -197,3 +242,55 @@ export default function FilterPanel() {
 }
 
 const headingClass = "block text-xs font-semibold tracking-wide text-zinc-500 uppercase";
+
+/** What "My location" is doing, and what to do if it can't work. */
+function LocationStatus({ state }: { state: UserLocationState }) {
+  const position = currentPosition(state);
+  let message: React.ReactNode;
+  let canRetry = true;
+  if (state.status === "idle" || (state.status === "locating" && !position)) {
+    message = "Finding your location…";
+    canRetry = false;
+  } else if (position && !isInBengaluru(position)) {
+    message = "You seem to be outside Bengaluru, so there are no places in range.";
+  } else if (position) {
+    message = `Measured from your location (accurate to about ${formatAccuracy(position.accuracyM)}).`;
+  } else if (state.status === "denied") {
+    message =
+      "Location access is blocked. Allow it for this site in your browser settings, then try again. Until then, distance isn't applied.";
+  } else if (state.status === "unavailable") {
+    message = "Your location isn't available on this device or connection, so distance isn't applied.";
+  } else {
+    message = "Couldn't get your location in time, so distance isn't applied.";
+  }
+
+  return (
+    <div className="flex items-start justify-between gap-3 text-xs text-zinc-500" aria-live="polite">
+      <p>{message}</p>
+      {canRetry && (
+        <button
+          type="button"
+          onClick={locateUser}
+          disabled={state.status === "locating"}
+          className="shrink-0 font-medium text-zinc-900 underline decoration-zinc-300 underline-offset-2 hover:decoration-zinc-900 disabled:text-zinc-400 disabled:no-underline"
+        >
+          {state.status === "locating" ? "Updating…" : position ? "Update" : "Try again"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function formatAccuracy(metres: number): string {
+  return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.max(5, Math.round(metres / 5) * 5)} m`;
+}
+
+function LocationIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5" fill="none" stroke="currentColor">
+      <circle cx="8" cy="8" r="2.5" fill="currentColor" stroke="none" />
+      <circle cx="8" cy="8" r="5.5" strokeWidth="1.5" />
+      <path d="M8 0.5v2M8 13.5v2M0.5 8h2M13.5 8h2" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}

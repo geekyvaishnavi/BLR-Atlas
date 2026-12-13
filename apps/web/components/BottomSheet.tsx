@@ -44,7 +44,7 @@ export default function BottomSheet({ open, title, onClose, children, className 
       >
         <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-zinc-300" />
         <div className="flex items-center justify-between px-4 pt-2 pb-3">
-          <h2 id={titleId} className="text-base font-semibold text-zinc-900">
+          <h2 id={titleId} className="text-lg leading-snug font-semibold tracking-tight text-zinc-900">
             {title}
           </h2>
           <button

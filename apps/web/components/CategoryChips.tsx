@@ -3,6 +3,7 @@
 import { CATEGORIES, type CategoryId } from "@/lib/categories";
 import { useSelectedCategories } from "@/lib/use-selected-categories";
 import Icon from "./Icon";
+import ScrollRow from "./ScrollRow";
 
 type CategoryChipsProps = {
   className?: string;
@@ -10,24 +11,32 @@ type CategoryChipsProps = {
 
 /** Multi-select category chips, synced to `?categories=`. Needs a <Suspense> parent. */
 export default function CategoryChips({ className }: CategoryChipsProps) {
-  const { selected, toggle } = useSelectedCategories();
-  return <CategoryChipList selected={selected} onToggle={toggle} className={className} />;
+  const { selected, toggle, clear } = useSelectedCategories();
+  return <CategoryChipList selected={selected} onToggle={toggle} onClear={clear} className={className} />;
 }
 
 type CategoryChipListProps = {
   selected: readonly CategoryId[];
   onToggle?: (id: CategoryId) => void;
+  onClear?: () => void;
   className?: string;
 };
 
 /** Presentational list; also used as the Suspense fallback before the URL is read. */
-export function CategoryChipList({ selected, onToggle, className = "" }: CategoryChipListProps) {
+export function CategoryChipList({ selected, onToggle, onClear, className = "" }: CategoryChipListProps) {
   return (
-    <div
-      role="group"
-      aria-label="Categories"
-      className={`flex gap-2 overflow-x-auto [scrollbar-width:none] md:flex-wrap md:overflow-visible ${className}`}
-    >
+    <ScrollRow role="group" aria-label="Categories" className={className}>
+      {selected.length > 0 && onClear && (
+        <button
+          type="button"
+          onClick={onClear}
+          aria-label={`Clear ${selected.length} selected ${selected.length === 1 ? "category" : "categories"}`}
+          className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-zinc-900 pr-3.5 pl-2.5 text-sm font-medium text-white shadow-float hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 focus-visible:outline-none"
+        >
+          <Icon name="close" className="size-4" />
+          Clear
+        </button>
+      )}
       {CATEGORIES.map((category) => {
         const isSelected = selected.includes(category.id);
         return (
@@ -36,11 +45,9 @@ export function CategoryChipList({ selected, onToggle, className = "" }: Categor
             type="button"
             aria-pressed={isSelected}
             onClick={() => onToggle?.(category.id)}
-            style={isSelected ? { backgroundColor: category.color, borderColor: category.color } : undefined}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium whitespace-nowrap shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 focus-visible:outline-none md:shadow-none ${
-              isSelected
-                ? "text-white"
-                : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50"
+            style={isSelected ? { backgroundColor: category.color } : undefined}
+            className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap shadow-float transition-colors focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none ${
+              isSelected ? "text-white" : "bg-white text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
             }`}
           >
             <span style={isSelected ? undefined : { color: category.color }}>
@@ -50,6 +57,6 @@ export function CategoryChipList({ selected, onToggle, className = "" }: Categor
           </button>
         );
       })}
-    </div>
+    </ScrollRow>
   );
 }

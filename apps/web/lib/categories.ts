@@ -1,20 +1,27 @@
 /**
  * Single source of truth for place categories (PRODUCT.md §5.2).
  *
- * `color` is used for chips now and for map points later, so every colour
- * keeps at least 4.5:1 contrast against white text.
+ * `color` fills the chips and the map markers, both with white text or icons
+ * on top, so every colour keeps at least 4.5:1 contrast against white. Hues
+ * are spread around the wheel so neighbouring categories stay distinct; the
+ * marker icon tells apart the few that sit close.
  */
 export const CATEGORIES = [
-  { id: "cafe", label: "Cafes", icon: "cafe", color: "#92400e" },
-  { id: "restaurant", label: "Restaurants", icon: "restaurant", color: "#c2410c" },
-  { id: "park", label: "Parks", icon: "park", color: "#15803d" },
-  { id: "bookstore", label: "Bookstores", icon: "bookstore", color: "#6d28d9" },
-  { id: "library", label: "Libraries", icon: "library", color: "#1d4ed8" },
-  { id: "attraction", label: "Tourist attractions", icon: "attraction", color: "#be185d" },
-  { id: "shopping", label: "Shopping", icon: "shopping", color: "#a21caf" },
-  { id: "museum", label: "Museums", icon: "museum", color: "#0e7490" },
-  { id: "entertainment", label: "Entertainment", icon: "entertainment", color: "#b91c1c" },
-  { id: "sports", label: "Sports and activities", icon: "sports", color: "#4d7c0f" },
+  { id: "cafe", label: "Cafes", icon: "cafe", color: "#8B5A3C" },
+  { id: "restaurant", label: "Restaurants", icon: "restaurant", color: "#C8470B" },
+  { id: "park", label: "Parks", icon: "park", color: "#2B7F3C" },
+  { id: "bookstore", label: "Bookstores", icon: "bookstore", color: "#6741D9" },
+  { id: "library", label: "Libraries", icon: "library", color: "#1971C2" },
+  { id: "attraction", label: "Tourist attractions", icon: "attraction", color: "#E03131" },
+  { id: "shopping", label: "Shopping", icon: "shopping", color: "#C2255C" },
+  { id: "museum", label: "Museums", icon: "museum", color: "#3B5BDB" },
+  { id: "entertainment", label: "Entertainment", icon: "entertainment", color: "#AE3EC9" },
+  { id: "sports", label: "Sports and activities", icon: "sports", color: "#5C7F0B" },
+  { id: "coworking", label: "Coworking spaces", icon: "coworking", color: "#495057" },
+  { id: "bakery", label: "Bakeries and desserts", icon: "bakery", color: "#A66300" },
+  { id: "bar", label: "Bars and pubs", icon: "bar", color: "#8E1B5F" },
+  { id: "hotel", label: "Hotels and stays", icon: "hotel", color: "#087F5B" },
+  { id: "lake", label: "Lakes", icon: "lake", color: "#0B7285" },
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number];

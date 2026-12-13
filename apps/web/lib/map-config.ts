@@ -5,8 +5,11 @@ export const BENGALURU_CENTER: LngLatLike = [77.5946, 12.9716];
 export const DEFAULT_ZOOM = 11;
 export const MIN_ZOOM = 9;
 
-/** Free, keyless vector basemap (OpenFreeMap "Liberty" style). */
-export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+/**
+ * Free, keyless vector basemap (OpenFreeMap "Positron" style): muted greys,
+ * so the coloured category markers stand out.
+ */
+export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 
 /** Served from public/ by scripts/copy-maplibre-worker.mjs. */
 export const MAPLIBRE_WORKER_URL = "/maplibre/maplibre-gl-worker.mjs";
