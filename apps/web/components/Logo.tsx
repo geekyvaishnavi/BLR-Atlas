@@ -1,16 +1,27 @@
+import { useId } from "react";
+
 /**
- * BLR Atlas mark: a folded paper map (an atlas) with a place marked on it.
+ * BLR Atlas mark: a map pin standing on a folded paper map (an atlas).
  * Keep in sync with app/icon.svg (the favicon) and app/apple-icon.png.
  */
 export function LogoMark({ className = "size-7" }: { className?: string }) {
+  const id = `logo-bg-${useId().replace(/:/g, "")}`;
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
-      <rect width="32" height="32" rx="8" fill="#13203A" />
-      <path d="M6 9.5l6.7-2.5v15.5L6 25z" fill="#E9DFCB" />
-      <path d="M12.7 7l6.6 2.5V25l-6.6-2.5z" fill="#F6EFE3" />
-      <path d="M19.3 9.5L26 7v15.5L19.3 25z" fill="#E9DFCB" />
-      <circle cx="16" cy="14.5" r="3.1" fill="#E8590C" />
-      <circle cx="16" cy="14.5" r="1.2" fill="#F6EFE3" />
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#6D2077" />
+          <stop offset="1" stopColor="#2A0A3D" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="8" fill={`url(#${id})`} />
+      <path d="M5 21.5l7-2.3 8 2.3 7-2.3V26l-7 2.3-8-2.3-7 2.3z" fill="#F5D0E6" opacity=".9" />
+      <path d="M12 19.2l8 2.3v6.8l-8-2.3z" fill="#FDF2F8" />
+      <path
+        d="M16 24.5s-6.5-6.8-6.5-12.4a6.5 6.5 0 0 1 13 0c0 5.6-6.5 12.4-6.5 12.4z"
+        fill="#F472B6"
+      />
+      <circle cx="16" cy="12.1" r="2.6" fill="#FFFFFF" />
     </svg>
   );
 }
