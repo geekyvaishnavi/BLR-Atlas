@@ -54,6 +54,7 @@ ELEMENT_IDS = (
     "node/1306429239",  # hotel with internet_access=wlan
     "way/23000626",  # water=lake (way, out center) → lake
     "way/41662659",  # water=reservoir → lake
+    "way/143240401",  # highway + abutters=retail → shopping street (Q12)
     "way/41206188",  # lake + leisure=park: lake wins
 )
 

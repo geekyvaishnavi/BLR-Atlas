@@ -47,6 +47,8 @@ def selector(rule: Rule) -> str:
         ql = f'["{rule.key}"~"^({"|".join(values)})$"]'
     if rule.public_only:
         ql += f'["access"!~"^({"|".join(NON_PUBLIC_ACCESS)})$"]'
+    for key in rule.requires:
+        ql += f'["{key}"]'
     return ql
 
 

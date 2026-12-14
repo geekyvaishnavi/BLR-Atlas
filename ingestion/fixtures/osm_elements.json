@@ -2,7 +2,7 @@
   "description": "Real OSM elements copied unchanged from an Overpass response.",
   "licence": "ODbL-1.0",
   "attribution": "© OpenStreetMap contributors",
-  "osm_data_as_of": "2026-12-12T19:00:18Z",
+  "osm_data_as_of": "2026-12-14T17:33:29Z",
   "elements": [
     {
       "type": "node",
@@ -894,6 +894,31 @@
         "wikidata": "Q5745519",
         "wikimedia_commons": "Category:Hesaraghatta Lake",
         "wikipedia": "en:Hesaraghatta Lake"
+      }
+    },
+    {
+      "type": "way",
+      "id": 143240401,
+      "center": {
+        "lat": 12.9820765,
+        "lon": 77.6070385
+      },
+      "nodes": [
+        1567429357,
+        12067529042,
+        1449013781,
+        10017310848,
+        1567429298
+      ],
+      "tags": {
+        "abutters": "retail",
+        "highway": "unclassified",
+        "lane_markings": "no",
+        "name": "Dispensary Road",
+        "name:kn": "ಡಿಸ್ಪೆನ್ಸರಿ ರಸ್ತೆ",
+        "oneway": "yes",
+        "sidewalk": "separate",
+        "surface": "asphalt"
       }
     },
     {

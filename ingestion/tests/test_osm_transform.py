@@ -18,6 +18,8 @@ from ingestion.transform.osm import (
 )
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "osm_elements.json"
+# Dispensary Road: highway=unclassified + abutters=retail (README Q12).
+SHOPPING_STREET = "way/143240401"
 IMPORTED_AT = datetime(2026, 12, 11, 12, 0, tzinfo=UTC)
 ELEMENTS = {f"{e['type']}/{e['id']}": e for e in json.loads(FIXTURE.read_text())["elements"]}
 
@@ -118,6 +120,7 @@ def test_name_en_used_only_when_name_missing():
         ("node/1306429239", "hotel", "hotel"),
         ("way/23000626", "lake", "lake"),  # Q11
         ("way/41662659", "lake", "reservoir"),
+        (SHOPPING_STREET, "shopping", "shopping_street"),  # Q12
     ],
 )
 def test_category_and_subcategory(sid, category, subcategory):
@@ -276,3 +279,11 @@ def test_latest_complete_run_ignores_runs_without_manifest(tmp_path):
 def test_latest_complete_run_explains_when_missing(tmp_path):
     with pytest.raises(FileNotFoundError, match="ingestion.fetch osm"):
         latest_complete_run(tmp_path)
+
+
+def test_shopping_street_needs_a_highway():
+    """abutters=retail alone (e.g. on a building or area) isn't a street."""
+    (rule,) = [r for r in CATEGORY_RULES if r.subcategory == "shopping_street"]
+    assert rule.match({"abutters": "retail", "highway": "unclassified"}) == "shopping_street"
+    assert rule.match({"abutters": "retail"}) is None
+    assert rule.match({"abutters": "commercial", "highway": "primary"}) is None

@@ -61,6 +61,10 @@ def test_selectors_cover_exactly_the_product_categories():
     assert set(osm.CATEGORY_SELECTORS) == CATEGORY_IDS
 
 
+def test_shopping_streets_query_requires_a_highway():
+    assert '["abutters"="retail"]["highway"]' in osm.CATEGORY_SELECTORS["shopping"]
+
+
 def test_build_query_shape():
     query = osm.build_query(
         ['["amenity"="cafe"]', '["leisure"="garden"]["access"!~"^(private|no)$"]'],

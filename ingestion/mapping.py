@@ -23,15 +23,21 @@ class Rule:
     key: str
     values: tuple[str, ...]
     public_only: bool = False  # exclude access=private/no
+    # Other keys the element must have (any value), e.g. ("highway",).
+    requires: tuple[str, ...] = ()
+    # Stored instead of the matched value, when that value says nothing useful.
+    subcategory: str | None = None
 
     def match(self, tags: dict[str, str]) -> str | None:
-        """The matched tag value (used as subcategory), or None."""
+        """The subcategory if the tags match (by default the matched value), or None."""
         value = tags.get(self.key)
         if value not in self.values:
             return None
         if self.public_only and tags.get("access") in NON_PUBLIC_ACCESS:
             return None
-        return value
+        if any(key not in tags for key in self.requires):
+            return None
+        return self.subcategory or value
 
 
 # Listed in precedence order (README §4): when an element matches several
@@ -63,6 +69,9 @@ CATEGORY_RULES: tuple[Rule, ...] = (
     Rule("attraction", "historic", ("monument", "fort", "castle")),
     Rule("shopping", "shop", ("mall", "department_store")),
     Rule("shopping", "amenity", ("marketplace",)),
+    # Streets OSM tags as lined with shops (README Q12). OSM has no "shopping
+    # street" tag; abutters=retail is the closest, and we use nothing weaker.
+    Rule("shopping", "abutters", ("retail",), requires=("highway",), subcategory="shopping_street"),
     # Every named water=lake/reservoir in Bengaluru is also natural=water (README Q11).
     Rule("lake", "water", ("lake", "reservoir")),
     Rule("park", "leisure", ("park",)),

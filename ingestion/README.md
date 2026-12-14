@@ -71,6 +71,7 @@ Specific purposes beat generic ones, so a museum also tagged
 | | `historic=monument`, `historic=fort`, `historic=castle` | 19 + 4 + 4 | |
 | | `tourism=zoo` | 3 | |
 | **shopping** | `shop=mall`, `shop=department_store`, `amenity=marketplace` | 80 + 102 + 68 | ⚠️ Deliberately **not** every shop (11,180 named shops). Q5. |
+| | `abutters=retail` on a `highway` way | 3 loaded (4 ways, 1 unnamed), 2026-12-14 | Q12. Subcategory `shopping_street`. Very few: see Q12. |
 | **museum** | `tourism=museum` | 33 | Clean mapping. |
 | | `tourism=gallery` | 26 | Q6. |
 | **entertainment** | `amenity=cinema` | 113 | |
@@ -138,6 +139,7 @@ Approved 2026-12-11: every **(recommended)** option below was accepted.
 | Q9 | 2026-12-12: `shop=coffee` and `shop=tea` → **cafe**, subcategories `coffee`/`tea` (OSM maps few cafés in Bengaluru; this adds what it has). |
 | Q10 | 2026-12-12: new categories **coworking** (`amenity=coworking_space`, `office=coworking`) and **hotel** (`tourism=hotel`). Migration `0003_more_categories`. Wi-Fi filter offered for cafe, coworking, hotel. |
 | Q11 | 2026-12-13: new category **lake** from `water=lake` and `water=reservoir` (subcategory shows "Reservoir"; "lake" is hidden as redundant). Above park in precedence. Untyped `natural=water` skipped. Migration `0004_lake_category`. |
+| Q12 | 2026-12-14: shopping streets join **shopping** (no new category), subcategory `shopping_street`, only from `abutters=retail` on a `highway` way. OSM has no shopping-street tag, Wikidata classes Brigade Road as just "road", and counting shops per street also picks up arterials (Hosur Road, Outer Ring Road), so nothing weaker is used. Named `landuse=retail` areas aren't used either: by tags alone a street can't be told apart from a mall or supermarket. On 2026-12-14 only Dispensary Road and Jumma Masjid Road qualify (3 named ways: Jumma Masjid Road is 2); Brigade Road, Commercial Street and Sampige Road aren't tagged. Tag a street `abutters=retail` on OSM (where that's true) and the next import picks it up. Each way is a separate place, so a street split into several ways shows several pins. |
 
 The original questions, kept for context:
 
