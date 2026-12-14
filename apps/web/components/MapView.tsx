@@ -114,12 +114,14 @@ export default function MapView({
   const initialViewRef = useRef(initialView);
   const radiusRef = useRef(radiusM);
   const fixedCentreRef = useRef(radiusCentre !== null);
+  const detailsOpenRef = useRef(selectedPlace !== null);
   useEffect(() => {
     onViewChangeRef.current = onViewChange;
     onSelectPlaceRef.current = onSelectPlace;
     onLocateRef.current = onLocate;
     radiusRef.current = radiusM;
     fixedCentreRef.current = radiusCentre !== null;
+    detailsOpenRef.current = selectedPlace !== null;
   });
   const [centreLng, centreLat] = radiusCentre ?? [null, null];
 
@@ -273,7 +275,8 @@ export default function MapView({
     const circle = circleData(centre, radiusM);
     void map.getSource<GeoJSONSource>(DISTANCE_SOURCE)?.setData(circle);
 
-    // A fixed circle (around you) may be off screen: bring all of it into view.
+    // A fixed circle (around you or the open place) may be off screen: bring
+    // all of it into view, clear of the details panel.
     if (centreLng === null || !radiusM) return;
     const ring = (circle.features[0].geometry as GeoJSON.Polygon).coordinates[0];
     const lngs = ring.map((p) => p[0]);
@@ -283,7 +286,10 @@ export default function MapView({
         [Math.min(...lngs), Math.min(...lats)],
         [Math.max(...lngs), Math.max(...lats)],
       ],
-      { padding: 40, animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches },
+      {
+        padding: overlayPadding(detailsOpenRef.current, 40),
+        animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      },
     );
   }, [ready, radiusM, centreLng, centreLat]);
 

@@ -103,16 +103,26 @@ export default function PlacesMap({ focus = null, onFocusMap }: PlacesMapProps) 
     const timer = setTimeout(() => setNotice(null), 6000);
     return () => clearTimeout(timer);
   }, [notice]);
-  const radiusCentre = useMemo<[number, number] | null>(
-    () => (fromMe && position ? [position.longitude, position.latitude] : null),
-    [fromMe, position],
-  );
+  const detail = usePlaceDetail(selectedId);
+  const detailPlace = detail.state.status === "success" ? detail.state.place : null;
+
+  // A fixed centre for the distance circle: your location if you chose it,
+  // else the open place (so you see what's near it). Coordinates come from
+  // the place's details, which load straight after it's selected.
+  const selectedLng = selectedId !== null ? detailPlace?.longitude : undefined;
+  const selectedLat = selectedId !== null ? detailPlace?.latitude : undefined;
+  const radiusCentre = useMemo<[number, number] | null>(() => {
+    if (fromMe) return position ? [position.longitude, position.latitude] : null;
+    return selectedLng !== undefined && selectedLat !== undefined
+      ? [selectedLng, selectedLat]
+      : null;
+  }, [fromMe, position, selectedLng, selectedLat]);
 
   // Until your location is known, the distance can't be measured from it, so
   // it isn't applied (the filter panel says so) rather than guessed.
-  const near: [number, number] | null = fromMe
+  const near: [number, number] | null = radiusCentre
     ? radiusCentre
-    : view
+    : !fromMe && view
       ? [view.centre.longitude, view.centre.latitude]
       : null;
   const radiusM = applied.withinKm && near ? applied.withinKm * 1000 : null;
@@ -124,8 +134,6 @@ export default function PlacesMap({ focus = null, onFocusMap }: PlacesMapProps) 
     near: radiusM ? near : null,
     radiusM,
   });
-  const detail = usePlaceDetail(selectedId);
-
   const onViewChange = useCallback(({ bbox, view: centre }: MapViewChange) => {
     setView({ bbox, centre });
     replaceSearchParams((params) => params.set(MAP_PARAM, formatMapView(centre)));
@@ -145,7 +153,6 @@ export default function PlacesMap({ focus = null, onFocusMap }: PlacesMapProps) 
 
   // Show the name straight away from the map point; details fill in after.
   const loadedFeature = places.data?.features.find((f) => f.id === selectedId);
-  const detailPlace = detail.state.status === "success" ? detail.state.place : null;
   const title = detailPlace?.name ?? loadedFeature?.properties.name ?? "Place details";
 
   // Where to draw the selected pin: from its details (always available), or

@@ -8,6 +8,7 @@ import { countActiveFilters } from "@/lib/use-active-filter-count";
 import { useAvailableFilters } from "@/lib/use-available-filters";
 import { DISTANCE_STEPS_KM, effectiveFilters, useFilters } from "@/lib/use-filters";
 import { useSelectedCategories } from "@/lib/use-selected-categories";
+import { useSelectedPlace } from "@/lib/use-selected-place";
 import {
   currentPosition,
   isInBengaluru,
@@ -30,6 +31,7 @@ export default function FilterPanel() {
   const { filters, setLocality, setWithinKm, setDistanceFrom, toggleAmenity, toggleCuisine, clear } =
     useFilters();
   const location = useUserLocation();
+  const { selectedId } = useSelectedPlace();
   const { available, localities } = useAvailableFilters(categories);
   const applied = effectiveFilters(filters, available, localities);
   const [showAllCuisines, setShowAllCuisines] = useState(false);
@@ -37,7 +39,9 @@ export default function FilterPanel() {
   const activeCount = countActiveFilters(applied);
   const stepIndex = applied.withinKm ? DISTANCE_STEPS_KM.indexOf(applied.withinKm as never) + 1 : 0;
   const fromMe = applied.distanceFrom === "me";
-  const fromLabel = fromMe ? "your location" : "the map centre";
+  // An open place takes the map centre's role (PlacesMap measures from it).
+  const fromPlace = !fromMe && selectedId !== null;
+  const fromLabel = fromMe ? "your location" : fromPlace ? "the selected place" : "the map centre";
 
   const cuisines = available?.cuisines ?? [];
   // Keep chosen cuisines visible even if they're outside the top list.
@@ -107,7 +111,7 @@ export default function FilterPanel() {
         >
           {(
             [
-              ["centre", "Map centre"],
+              ["centre", fromPlace ? "Selected place" : "Map centre"],
               ["me", "My location"],
             ] as const
           ).map(([value, label]) => {
@@ -152,7 +156,11 @@ export default function FilterPanel() {
         {fromMe ? (
           <LocationStatus state={location} />
         ) : (
-          <p className="text-xs text-zinc-500">Measured from the centre of the map.</p>
+          <p className="text-xs text-zinc-500">
+            {fromPlace
+              ? "Measured from the selected place. Close it to measure from the map centre."
+              : "Measured from the centre of the map."}
+          </p>
         )}
       </section>
 
