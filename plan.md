@@ -285,17 +285,17 @@ Add these as Phase 0 finishes:
 
 ## 5. Milestone checklist
 
-- [ ] P0: Repo, tooling, Docker PostGIS
-- [ ] P1: Responsive map shell
-- [ ] P2: Schema and migrations
-- [ ] P3: OSM ingestion (tested, idempotent)
-- [ ] P4: Read API (tested)
-- [ ] P5: Markers and clustering
-- [ ] P6: Place details
-- [ ] P7: Search
-- [ ] P8: Categories and filters
-- [ ] P9: Neighbourhoods
-- [ ] P10: Attribution and polish
+- [x] P0: Repo, tooling, Docker PostGIS
+- [x] P1: Responsive map shell
+- [x] P2: Schema and migrations
+- [x] P3: OSM ingestion (tested, idempotent)
+- [x] P4: Read API (tested)
+- [x] P5: Markers and clustering
+- [x] P6: Place details
+- [x] P7: Search
+- [x] P8: Categories and filters
+- [x] P9: Neighbourhoods
+- [x] P10: Attribution and polish
 - [ ] P11: Deployed
 
 **Realistic pace:** 1–2 phases per evening, so the MVP takes about 2 weeks part-time. Phase 3 (data) and Phase 9 (localities) will take longest. Don't skimp on them, because the whole product depends on the data.

@@ -1,6 +1,6 @@
 # BLR Atlas
 
-Discover Bengaluru, one place at a time. See [PRODUCT.md](PRODUCT.md) for the product spec and [plan.md](plan.md) for the build plan.
+Discover Bengaluru, one place at a time. See [PRODUCT.md](PRODUCT.md) for the product spec and [plan.md](plan.md) for the build plan. To deploy, follow [DEPLOY.md](DEPLOY.md).
 
 ## Layout
 

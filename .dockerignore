@@ -1,0 +1,11 @@
+# Only apps/api and db/ go into the API image (apps/api/Dockerfile).
+.git
+.env
+**/.env*
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/node_modules
+apps/web
+ingestion
