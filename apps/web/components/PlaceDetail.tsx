@@ -19,6 +19,7 @@ import {
 import type { PlaceDetailState } from "@/lib/use-place-detail";
 import Icon, { type IconName } from "./Icon";
 import Photo from "./Photo";
+import ShareButton from "./ShareButton";
 
 type PlaceDetailProps = {
   state: PlaceDetailState;
@@ -156,6 +157,7 @@ function PlaceDetailBody({ place }: { place: Place }) {
             Call
           </ActionLink>
         )}
+        <ShareButton title={place.name} />
       </div>
 
       {place.description && <p className="text-[15px] leading-relaxed text-zinc-700">{place.description}</p>}
