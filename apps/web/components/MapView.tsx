@@ -16,7 +16,7 @@ import type { BBox } from "@/lib/api/client";
 import type { PlaceFeatureCollection } from "@/lib/api/types";
 import { CATEGORIES } from "@/lib/categories";
 import { addMarkerImages } from "@/lib/map-markers";
-import { MAX_PITCH, TILT_PITCH, TiltControl, add3d } from "@/lib/map-3d";
+import { MAX_PITCH, TiltControl, add3d } from "@/lib/map-3d";
 import type { MapFocus } from "@/lib/map-focus";
 import { DEFAULT_VIEW, type MapViewState } from "@/lib/map-view";
 import {
@@ -136,8 +136,10 @@ export default function MapView({
       center: [initialViewRef.current.longitude, initialViewRef.current.latitude],
       zoom: initialViewRef.current.zoom,
       minZoom: MIN_ZOOM,
-      // Opens tilted: buildings stand up as you zoom in. The 3D button lays it flat.
-      pitch: TILT_PITCH,
+      // Opens tilted (unless the link says otherwise): buildings stand up as
+      // you zoom in. The 3D button lays it flat.
+      bearing: initialViewRef.current.bearing,
+      pitch: initialViewRef.current.pitch,
       maxPitch: MAX_PITCH,
       // Never collapse: OSM attribution must always be visible.
       attributionControl: { compact: false, customAttribution: MAP_ATTRIBUTION },
@@ -156,7 +158,13 @@ export default function MapView({
       const c = map.getCenter();
       onViewChangeRef.current?.({
         bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
-        view: { longitude: c.lng, latitude: c.lat, zoom: map.getZoom() },
+        view: {
+          longitude: c.lng,
+          latitude: c.lat,
+          zoom: map.getZoom(),
+          bearing: map.getBearing(),
+          pitch: map.getPitch(),
+        },
       });
     };
 

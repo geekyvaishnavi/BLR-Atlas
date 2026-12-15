@@ -5,6 +5,10 @@ export const BENGALURU_CENTER: LngLatLike = [77.5946, 12.9716];
 export const DEFAULT_ZOOM = 11;
 export const MIN_ZOOM = 9;
 
+/** Camera tilt in 3D mode: enough to stand the buildings up, low enough that the city still fits on screen. */
+export const TILT_PITCH = 50;
+export const MAX_PITCH = 70;
+
 /**
  * Free, keyless vector basemap (OpenFreeMap "Positron" style): muted greys,
  * so the coloured category markers stand out.
