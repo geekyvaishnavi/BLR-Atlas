@@ -44,23 +44,23 @@ const hasColour = ["has", "colour"];
  * colour still looks like a street.
  */
 export const LOW_RISE_WALLS = [
-  "#f3e7cf", // cream
-  "#f6f2ea", // off-white
-  "#eee8de", // white, weathered
-  "#f4dcc4", // peach
-  "#f1e2b4", // soft yellow
-  "#f0d2c6", // pink
-  "#d9e6e8", // pale blue
-  "#dde9d4", // mint
+  "#f8f1e2", // cream
+  "#faf7f2", // off-white
+  "#f5f1eb", // white, weathered
+  "#f8eadc", // peach
+  "#f7eed2", // soft yellow
+  "#f6e4dd", // pink
+  "#e8f0f1", // pale blue
+  "#ebf2e5", // mint
 ];
 /** Office towers and apartment blocks: light concrete and stone cladding. */
-export const TOWER_WALLS = ["#dfe1e2", "#d2d9df", "#e4ddd2"];
+export const TOWER_WALLS = ["#ecedee", "#e4e8ec", "#efebe4"];
 /**
  * Flat concrete terraces, the most common roof in the city, some warmer or
  * cooler with age. (Red tile roofs were tried: on a block merged into one
  * feature, a whole block turned red.)
  */
-export const ROOFS = ["#d9d7d0", "#cdcbc4", "#e3e1da", "#c6c5bf", "#d6cfc4", "#cfd3d4"];
+export const ROOFS = ["#e8e7e3", "#e1e0dc", "#eeede9", "#dddcd9", "#e6e2dc", "#e2e5e5"];
 
 /**
  * A building's id scrambled to a number in [0, 1): neighbouring buildings
