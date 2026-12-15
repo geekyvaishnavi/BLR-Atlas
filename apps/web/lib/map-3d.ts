@@ -36,19 +36,50 @@ const rising = (metres: unknown) => ["interpolate", ["linear"], ["zoom"], RISE_F
 const shown = ["!=", ["get", "hide_3d"], true];
 const hasColour = ["has", "colour"];
 
-/** Plaster and paint in the colours common on Bengaluru houses and shops. */
-export const LOW_RISE_WALLS = ["#f1e6d2", "#ecd0b8", "#f6f4ef", "#e2dfd8", "#e9c9b4", "#efe2b8", "#dfe3d6"];
-/** Office towers and apartment blocks: concrete and tinted glass. */
-export const TOWER_WALLS = ["#d3d6d8", "#c3ccd4", "#d9d4cc"];
-/** Terraces: weathered concrete. */
-export const ROOFS = ["#cfd0cc", "#c3c5c2", "#d9d9d4", "#bcbfbd"];
+/**
+ * Painted plaster in the colours common on Bengaluru houses and shops: cream
+ * and white most of all, then peach, soft yellow, pink, pale blue and mint.
+ * Kept soft: the basemap's tiles often merge a whole block of buildings into
+ * one feature, which can then only have one colour, and a block of a soft
+ * colour still looks like a street.
+ */
+export const LOW_RISE_WALLS = [
+  "#f3e7cf", // cream
+  "#f6f2ea", // off-white
+  "#eee8de", // white, weathered
+  "#f4dcc4", // peach
+  "#f1e2b4", // soft yellow
+  "#f0d2c6", // pink
+  "#d9e6e8", // pale blue
+  "#dde9d4", // mint
+];
+/** Office towers and apartment blocks: light concrete and stone cladding. */
+export const TOWER_WALLS = ["#dfe1e2", "#d2d9df", "#e4ddd2"];
+/**
+ * Flat concrete terraces, the most common roof in the city, some warmer or
+ * cooler with age. (Red tile roofs were tried: on a block merged into one
+ * feature, a whole block turned red.)
+ */
+export const ROOFS = ["#d9d7d0", "#cdcbc4", "#e3e1da", "#c6c5bf", "#d6cfc4", "#cfd3d4"];
+
+/**
+ * A building's id scrambled to a number in [0, 1): neighbouring buildings
+ * often have ids exactly 10 apart, and a plain `id % n` turns that into
+ * stripes, or leaves colours unused. This is the usual sine hash from
+ * shaders; the first `%` keeps the sine's argument small enough to stay precise.
+ */
+const hash01 = [
+  "%",
+  ["*", ["abs", ["sin", ["*", ["%", ["coalesce", ["id"], 0], 9973], 12.9898]]], 43758.5453],
+  1,
+];
 
 export function pickById(prefixOrColours: string[] | ((i: number) => string), count: number): unknown {
   const at = (i: number) =>
     typeof prefixOrColours === "function" ? prefixOrColours(i) : prefixOrColours[i];
   const cases: unknown[] = [];
   for (let i = 0; i < count - 1; i++) cases.push(i, at(i));
-  return ["match", ["%", ["coalesce", ["id"], 0], count], ...cases, at(count - 1)];
+  return ["match", ["floor", ["*", hash01, count]], ...cases, at(count - 1)];
 }
 
 /**
@@ -149,22 +180,38 @@ export function drawTile(wall: string, windows: (ctx: CanvasRenderingContext2D) 
   return ctx.getImageData(0, 0, TILE, TILE);
 }
 
-/** Low-rise: one window per tile, with a darker sill line under it. */
+/**
+ * Low-rise: one window per floor tile, with a white frame, sky reflected in
+ * the top of the glass, the concrete sunshade (chajja) over it, and the
+ * floor slab's line at the bottom.
+ */
 export const dayWallTile = (i: number) =>
   drawTile(LOW_RISE_WALLS[i], (ctx) => {
-    ctx.fillStyle = "#9aa6ae";
-    ctx.fillRect(11, 10, 10, 11);
-    ctx.fillStyle = "rgb(0 0 0 / 0.06)";
-    ctx.fillRect(9, 21, 14, 2);
+    ctx.fillStyle = "rgb(0 0 0 / 0.05)"; // floor slab line
+    ctx.fillRect(0, 30, TILE, 2);
+    ctx.fillStyle = "#f8f6f1"; // frame
+    ctx.fillRect(9, 10, 14, 14);
+    ctx.fillStyle = "#5e707b"; // glass
+    ctx.fillRect(10, 11, 12, 12);
+    ctx.fillStyle = "#93a9b6"; // sky in the glass
+    ctx.fillRect(10, 11, 12, 4);
+    ctx.fillStyle = "#f8f6f1"; // mullion
+    ctx.fillRect(15, 11, 2, 12);
+    ctx.fillStyle = "rgb(0 0 0 / 0.16)"; // chajja and its shadow
+    ctx.fillRect(7, 7, 18, 2);
+    ctx.fillStyle = "rgb(0 0 0 / 0.07)";
+    ctx.fillRect(8, 9, 16, 1);
   });
 
-/** Towers: a band of glass per floor, split by thin mullions. */
+/** Towers: a band of glass per floor, sky-blue at the top, split by thin mullions. */
 export const dayTowerTile = (i: number) =>
   drawTile(TOWER_WALLS[i], (ctx) => {
-    ctx.fillStyle = "#8fa3b4";
+    ctx.fillStyle = "#6f8799";
     ctx.fillRect(0, 6, TILE, 18);
-    ctx.fillStyle = "rgb(255 255 255 / 0.25)";
-    ctx.fillRect(0, 6, TILE, 3);
+    ctx.fillStyle = "#9db5c7";
+    ctx.fillRect(0, 6, TILE, 6);
+    ctx.fillStyle = "rgb(255 255 255 / 0.3)";
+    ctx.fillRect(0, 6, TILE, 2);
     ctx.fillStyle = TOWER_WALLS[i];
     ctx.fillRect(15, 6, 2, 18);
   });
