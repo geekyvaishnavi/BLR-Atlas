@@ -172,6 +172,18 @@
             "description": "Metres from `near`"
           },
           {
+            "name": "open_now",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only places open now, by their OSM opening_hours (Bengaluru time). Places without opening hours, or with hours we can't read, are left out.",
+              "default": false,
+              "title": "Open Now"
+            },
+            "description": "Only places open now, by their OSM opening_hours (Bengaluru time). Places without opening hours, or with hours we can't read, are left out."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -620,6 +632,34 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HoursInterval": {
+        "properties": {
+          "day": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Day",
+            "description": "0 = Monday"
+          },
+          "opens": {
+            "type": "integer",
+            "title": "Opens",
+            "description": "Minutes after midnight."
+          },
+          "closes": {
+            "type": "integer",
+            "title": "Closes",
+            "description": "Minutes after midnight; over 1440 when it closes after midnight."
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "opens",
+          "closes"
+        ],
+        "title": "HoursInterval"
+      },
       "Image": {
         "properties": {
           "image_url": {
@@ -1064,6 +1104,21 @@
             "title": "Opening Hours",
             "description": "Raw OSM opening_hours syntax."
           },
+          "weekly_hours": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HoursInterval"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Hours",
+            "description": "opening_hours as a weekly schedule (Bengaluru time), when its form is understood; null otherwise, and then nothing is said about being open. An empty list means closed every day."
+          },
           "amenities": {
             "items": {
               "$ref": "#/components/schemas/Amenity"
@@ -1120,6 +1175,7 @@
           "website",
           "phone",
           "opening_hours",
+          "weekly_hours",
           "amenities",
           "images",
           "source",

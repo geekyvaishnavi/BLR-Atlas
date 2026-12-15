@@ -55,6 +55,8 @@ export type PlacesQuery = {
   /** Only places within `radiusM` metres of `near` ([longitude, latitude]). */
   near?: [number, number] | null;
   radiusM?: number | null;
+  /** Only places open now (by opening hours, Bengaluru time). */
+  openNow?: boolean;
 };
 
 export function fetchPlaces(query: PlacesQuery, signal?: AbortSignal): Promise<PlaceFeatureCollection> {
@@ -66,6 +68,7 @@ export function fetchPlaces(query: PlacesQuery, signal?: AbortSignal): Promise<P
   if (query.amenities?.length) params.set("amenities", query.amenities.join(","));
   if (query.cuisines?.length) params.set("cuisine", query.cuisines.join(","));
   if (query.locality) params.set("locality", query.locality);
+  if (query.openNow) params.set("open_now", "true");
   if (query.near && query.radiusM) {
     params.set("near", query.near.map((n) => n.toFixed(5)).join(","));
     params.set("radius", String(Math.round(query.radiusM)));

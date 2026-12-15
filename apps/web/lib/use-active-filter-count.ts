@@ -12,7 +12,8 @@ export function countActiveFilters(applied: Applied): number {
     (applied.locality ? 1 : 0) +
     (applied.withinKm ? 1 : 0) +
     applied.amenities.length +
-    applied.cuisines.length
+    applied.cuisines.length +
+    (applied.openNow ? 1 : 0)
   );
 }
 

@@ -21,6 +21,8 @@ export type Filters = {
   distanceFrom: DistanceFrom;
   amenities: string[];
   cuisines: string[];
+  /** Only places open now, by their opening hours (most places have none). */
+  openNow: boolean;
 };
 
 const PARAMS = {
@@ -29,6 +31,7 @@ const PARAMS = {
   from: "from",
   amenities: "amenities",
   cuisine: "cuisine",
+  open: "open",
 };
 
 function parseWithin(value: string | null): number | null {
@@ -37,7 +40,7 @@ function parseWithin(value: string | null): number | null {
 }
 
 /**
- * Filter state in the URL (?locality=&within=&from=me&amenities=&cuisine=), so a link
+ * Filter state in the URL (?locality=&within=&from=me&amenities=&cuisine=&open=now), so a link
  * reproduces the view. Must be used inside a <Suspense> boundary.
  */
 export function useFilters() {
@@ -50,6 +53,7 @@ export function useFilters() {
       distanceFrom: searchParams.get(PARAMS.from) === "me" ? "me" : "centre",
       amenities: parseList(searchParams.get(PARAMS.amenities)),
       cuisines: parseList(searchParams.get(PARAMS.cuisine)),
+      openNow: searchParams.get(PARAMS.open) === "now",
     }),
     [searchParams],
   );
@@ -65,6 +69,7 @@ export function useFilters() {
         setOrDelete(params, PARAMS.amenities, changes.amenities?.join(",") || null);
       if ("cuisines" in changes)
         setOrDelete(params, PARAMS.cuisine, changes.cuisines?.join(",") || null);
+      if ("openNow" in changes) setOrDelete(params, PARAMS.open, changes.openNow ? "now" : null);
     });
   }, []);
 
@@ -77,7 +82,8 @@ export function useFilters() {
       (filters.locality ? 1 : 0) +
       (filters.withinKm ? 1 : 0) +
       filters.amenities.length +
-      filters.cuisines.length,
+      filters.cuisines.length +
+      (filters.openNow ? 1 : 0),
     setLocality: (locality: string | null) => update({ locality }),
     setWithinKm: (withinKm: number | null) => update({ withinKm }),
     /** Switching to "me" with no distance set picks a sensible one, so it does something. */
@@ -90,8 +96,16 @@ export function useFilters() {
     toggleAmenity: (key: string) => update({ amenities: toggleIn(filters.amenities, key) }),
     toggleCuisine: (value: string) => update({ cuisines: toggleIn(filters.cuisines, value) }),
     update,
+    setOpenNow: (openNow: boolean) => update({ openNow }),
     clear: () =>
-      update({ locality: null, withinKm: null, distanceFrom: "centre", amenities: [], cuisines: [] }),
+      update({
+        locality: null,
+        withinKm: null,
+        distanceFrom: "centre",
+        amenities: [],
+        cuisines: [],
+        openNow: false,
+      }),
   };
 }
 
@@ -110,6 +124,7 @@ export function effectiveFilters(
   return {
     withinKm: filters.withinKm,
     distanceFrom: filters.distanceFrom,
+    openNow: filters.openNow,
     amenities: offered ? filters.amenities.filter((key) => offered.has(key)) : filters.amenities,
     cuisines: available && available.cuisines.length === 0 ? [] : filters.cuisines,
     locality:

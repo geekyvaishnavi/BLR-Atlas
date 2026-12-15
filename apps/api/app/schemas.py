@@ -52,6 +52,14 @@ class Image(BaseModel):
     height: int | None
 
 
+class HoursInterval(BaseModel):
+    day: int = Field(ge=0, le=6, description="0 = Monday")
+    opens: int = Field(description="Minutes after midnight.")
+    closes: int = Field(
+        description="Minutes after midnight; over 1440 when it closes after midnight."
+    )
+
+
 class PlaceDetail(BaseModel):
     id: int
     name: str
@@ -66,6 +74,11 @@ class PlaceDetail(BaseModel):
     website: str | None
     phone: str | None
     opening_hours: str | None = Field(description="Raw OSM opening_hours syntax.")
+    weekly_hours: list[HoursInterval] | None = Field(
+        description="opening_hours as a weekly schedule (Bengaluru time), when its form is"
+        " understood; null otherwise, and then nothing is said about being open. An empty"
+        " list means closed every day."
+    )
     amenities: list[Amenity]
     images: list[Image] = Field(description="Wikidata's chosen image first.")
     source: str

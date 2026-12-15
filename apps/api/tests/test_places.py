@@ -129,6 +129,41 @@ def test_detail_matches_source_and_keeps_attribution(client, fixture_places):
     assert body["images"] == []
 
 
+def test_detail_gives_weekly_hours_when_understood(client, fixture_places):
+    body = client.get(f"/places/{place_named(client, 'Champaca Bookstore, Library & Cafe')}").json()
+    assert body["opening_hours"] == "Tu-Su 11:00-19:00"
+    assert {i["day"] for i in body["weekly_hours"]} == {1, 2, 3, 4, 5, 6}  # closed Mondays
+    assert all(i["opens"] == 660 and i["closes"] == 1140 for i in body["weekly_hours"])
+
+
+def test_open_now_keeps_only_places_open_then(client, fixture_places):
+    from datetime import datetime
+
+    from app.main import app
+    from app.opening_hours import IST, now
+
+    def names_open_at(when: datetime) -> set[str]:
+        app.dependency_overrides[now] = lambda: when
+        try:
+            return names(client.get("/places", params={"open_now": "true"}))
+        finally:
+            app.dependency_overrides.pop(now)
+
+    monday_noon = names_open_at(datetime(2026, 12, 14, 12, 0, tzinfo=IST))
+    assert "Pizza Hut" in monday_noon  # Mo-Su 11:00-23:00
+    assert "Champaca Bookstore, Library & Cafe" not in monday_noon  # Tu-Su
+    assert "Athicas Canteen" not in monday_noon  # no opening hours: unknown, not open
+    tuesday_noon = names_open_at(datetime(2026, 12, 15, 12, 0, tzinfo=IST))
+    assert "Champaca Bookstore, Library & Cafe" in tuesday_noon
+    assert names_open_at(datetime(2026, 12, 15, 3, 0, tzinfo=IST)) == set()
+
+
+def place_named(client, name: str) -> int:
+    return next(
+        f["id"] for f in client.get("/places").json()["features"] if f["properties"]["name"] == name
+    )
+
+
 def test_detail_returns_photos_with_credit(client, fixture_places):
     p = by_source_id(fixture_places, "way/41662659")  # Hesaraghatta Lake
     place_id = next(

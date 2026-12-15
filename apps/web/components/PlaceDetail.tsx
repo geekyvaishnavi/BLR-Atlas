@@ -20,6 +20,7 @@ import {
 import { placeHref } from "@/lib/place-meta";
 import type { PlaceDetailState } from "@/lib/use-place-detail";
 import Icon, { type IconName } from "./Icon";
+import OpenNow from "./OpenNow";
 import Photo from "./Photo";
 import ShareButton from "./ShareButton";
 
@@ -203,6 +204,7 @@ function PlaceDetailBody({ place }: { place: Place }) {
           )}
           {place.opening_hours && (
             <Row icon="clock" label="Opening hours">
+              <OpenNow hours={place.weekly_hours} />
               <span className="break-words">{place.opening_hours}</span>
             </Row>
           )}

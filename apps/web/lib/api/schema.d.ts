@@ -223,6 +223,24 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HoursInterval */
+        HoursInterval: {
+            /**
+             * Day
+             * @description 0 = Monday
+             */
+            day: number;
+            /**
+             * Opens
+             * @description Minutes after midnight.
+             */
+            opens: number;
+            /**
+             * Closes
+             * @description Minutes after midnight; over 1440 when it closes after midnight.
+             */
+            closes: number;
+        };
         /**
          * Image
          * @description A photo with what crediting it needs. Shown with its author and licence, linked.
@@ -403,6 +421,11 @@ export interface components {
              * @description Raw OSM opening_hours syntax.
              */
             opening_hours: string | null;
+            /**
+             * Weekly Hours
+             * @description opening_hours as a weekly schedule (Bengaluru time), when its form is understood; null otherwise, and then nothing is said about being open. An empty list means closed every day.
+             */
+            weekly_hours: components["schemas"]["HoursInterval"][] | null;
             /** Amenities */
             amenities: components["schemas"]["Amenity"][];
             /**
@@ -582,6 +605,8 @@ export interface operations {
                 near?: string | null;
                 /** @description Metres from `near` */
                 radius?: number | null;
+                /** @description Only places open now, by their OSM opening_hours (Bengaluru time). Places without opening hours, or with hours we can't read, are left out. */
+                open_now?: boolean;
                 limit?: number;
             };
             header?: never;

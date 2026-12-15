@@ -28,8 +28,16 @@ const CUISINES_SHOWN = 12;
 export default function FilterPanel() {
   const id = useId();
   const { selected: categories } = useSelectedCategories();
-  const { filters, setLocality, setWithinKm, setDistanceFrom, toggleAmenity, toggleCuisine, clear } =
-    useFilters();
+  const {
+    filters,
+    setLocality,
+    setWithinKm,
+    setDistanceFrom,
+    toggleAmenity,
+    toggleCuisine,
+    setOpenNow,
+    clear,
+  } = useFilters();
   const location = useUserLocation();
   const { selectedId } = useSelectedPlace();
   const { available, localities } = useAvailableFilters(categories);
@@ -162,6 +170,24 @@ export default function FilterPanel() {
               : "Measured from the centre of the map."}
           </p>
         )}
+      </section>
+
+      <section className="space-y-1">
+        <h3 className={headingClass}>Opening hours</h3>
+        <label className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-1.5 hover:bg-zinc-50">
+          <input
+            type="checkbox"
+            checked={applied.openNow}
+            onChange={(e) => setOpenNow(e.target.checked)}
+            className="mt-0.5 size-4 accent-zinc-900"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block">Open now</span>
+            <span className="block text-xs text-zinc-500">
+              Only places whose opening hours are in OpenStreetMap, about 1 in 9. Bengaluru time.
+            </span>
+          </span>
+        </label>
       </section>
 
       {available === null ? (

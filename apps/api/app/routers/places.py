@@ -1,5 +1,6 @@
 """Map points and place details."""
 
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -11,8 +12,10 @@ from app.catalog import CATEGORY_LABELS, CUISINE_AMENITY, FILTERS_BY_KEY
 from app.db import get_session
 from app.images import image_out
 from app.models import CATEGORY_IDS, Locality, Place, PlaceAmenity
+from app.opening_hours import is_open, now, parse
 from app.params import csv_list, parse_bbox, parse_point
 from app.schemas import (
+    HoursInterval,
     PlaceDetail,
     PlaceFeature,
     PlaceFeatureCollection,
@@ -40,6 +43,7 @@ def _has_amenity(amenity: str, values: tuple[str, ...] | list[str]):
 @router.get("", response_model=PlaceFeatureCollection)
 def list_places(
     session: Annotated[Session, Depends(get_session)],
+    at: Annotated[datetime, Depends(now)],
     bbox: Annotated[
         str | None, Query(description="west,south,east,north", examples=["77.55,12.9,77.65,13.0"])
     ] = None,
@@ -59,6 +63,13 @@ def list_places(
     radius: Annotated[
         float | None, Query(gt=0, le=MAX_RADIUS_M, description="Metres from `near`")
     ] = None,
+    open_now: Annotated[
+        bool,
+        Query(
+            description="Only places open now, by their OSM opening_hours (Bengaluru time). "
+            "Places without opening hours, or with hours we can't read, are left out."
+        ),
+    ] = False,
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
 ) -> PlaceFeatureCollection:
     """Places as GeoJSON points with minimal properties, for the map."""
@@ -86,12 +97,20 @@ def list_places(
     if cuisines := csv_list(cuisine, name="cuisine"):
         conditions.append(_has_amenity(CUISINE_AMENITY, cuisines))
 
-    rows = session.execute(
-        select(Place.id, Place.name, Place.category, Place.longitude, Place.latitude)
-        .where(and_(true(), *conditions))
-        .order_by(Place.id)
-        .limit(limit + 1)
-    ).all()
+    query = select(
+        Place.id, Place.name, Place.category, Place.longitude, Place.latitude, Place.opening_hours
+    ).where(and_(true(), *conditions))
+    if open_now:
+        # Decided in Python (the same parser as the details). Few places have
+        # hours (about 1 in 9), so this reads them all, then applies the limit.
+        candidates = session.execute(
+            query.where(Place.opening_hours.is_not(None)).order_by(Place.id)
+        ).all()
+        rows = [
+            r for r in candidates if (s := parse(r.opening_hours)) is not None and is_open(s, at)
+        ][: limit + 1]
+    else:
+        rows = session.execute(query.order_by(Place.id).limit(limit + 1)).all()
     truncated = len(rows) > limit
     return PlaceFeatureCollection(
         features=[
@@ -130,6 +149,7 @@ def get_place(place_id: int, session: Annotated[Session, Depends(get_session)]) 
         website=place.website,
         phone=place.phone,
         opening_hours=place.opening_hours,
+        weekly_hours=_weekly_hours(place.opening_hours),
         amenities=[
             {"amenity": a.amenity, "value": a.value, "source": a.source, "verified": a.verified}
             for a in sorted(place.amenities, key=lambda a: (a.amenity, a.value))
@@ -142,3 +162,10 @@ def get_place(place_id: int, session: Annotated[Session, Depends(get_session)]) 
         attribution=place.attribution,
         last_updated=place.last_updated,
     )
+
+
+def _weekly_hours(opening_hours: str | None) -> list[HoursInterval] | None:
+    schedule = parse(opening_hours)
+    if schedule is None:
+        return None
+    return [HoursInterval(day=i.day, opens=i.opens, closes=i.closes) for i in schedule]

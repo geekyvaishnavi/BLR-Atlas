@@ -17,11 +17,16 @@ export type PlacesState =
  * debounced and the previous one is aborted, so fast panning only fetches
  * where you stop. While loading or after an error, the last good data stays.
  */
-export function usePlaces(bbox: BBox | null, query: Omit<PlacesQuery, "bbox">) {
+export function usePlaces(
+  bbox: BBox | null,
+  query: Omit<PlacesQuery, "bbox">,
+  /** Refetch whenever this changes, e.g. a clock for "open now". */
+  refresh?: number | null,
+) {
   const [state, setState] = useState<PlacesState>({ status: "idle", data: null });
   const [attempt, setAttempt] = useState(0);
   // A stable key, so a new but equal query object doesn't refetch.
-  const key = bbox ? JSON.stringify({ bbox, ...query }) : null;
+  const key = bbox ? JSON.stringify({ bbox, ...query, refresh }) : null;
 
   useEffect(() => {
     if (!key) return;
