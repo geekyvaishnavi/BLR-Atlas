@@ -89,6 +89,18 @@ body {
   }
 }
 
+/* "3D" toggle among the map controls (lib/map-3d.ts). */
+.maplibregl-ctrl-group button.map-tilt-toggle {
+  font: 700 12px/1 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  color: #333;
+}
+
+.maplibregl-ctrl-group button.map-tilt-toggle[aria-pressed="true"] {
+  background: var(--color-zinc-900);
+  color: #fff;
+}
+
 /* Hover tooltip on map points (MapView). */
 .place-tooltip {
   pointer-events: none;

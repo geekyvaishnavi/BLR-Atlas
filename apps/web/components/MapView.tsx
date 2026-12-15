@@ -16,6 +16,7 @@ import type { BBox } from "@/lib/api/client";
 import type { PlaceFeatureCollection } from "@/lib/api/types";
 import { CATEGORIES } from "@/lib/categories";
 import { addMarkerImages } from "@/lib/map-markers";
+import { MAX_PITCH, TILT_PITCH, TiltControl, add3d } from "@/lib/map-3d";
 import type { MapFocus } from "@/lib/map-focus";
 import { DEFAULT_VIEW, type MapViewState } from "@/lib/map-view";
 import {
@@ -135,11 +136,16 @@ export default function MapView({
       center: [initialViewRef.current.longitude, initialViewRef.current.latitude],
       zoom: initialViewRef.current.zoom,
       minZoom: MIN_ZOOM,
+      // Opens tilted: buildings stand up as you zoom in. The 3D button lays it flat.
+      pitch: TILT_PITCH,
+      maxPitch: MAX_PITCH,
       // Never collapse: OSM attribution must always be visible.
       attributionControl: { compact: false, customAttribution: MAP_ATTRIBUTION },
     });
     mapRef.current = map;
-    map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
+    // The compass shows rotation and tilt; clicking it faces north again.
+    map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
+    map.addControl(new TiltControl(), "bottom-right");
     // Bottom corners stack upwards: added later, sits above the zoom buttons.
     const locateControl = new LocateControl(() => onLocateRef.current?.());
     locateControlRef.current = locateControl;
@@ -207,6 +213,7 @@ export default function MapView({
     };
 
     map.on("load", () => {
+      add3d(map);
       map.addSource(DISTANCE_SOURCE, distanceSource);
       map.addLayer(distanceFillLayer);
       map.addLayer(distanceLineLayer);
