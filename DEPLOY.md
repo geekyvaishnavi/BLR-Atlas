@@ -107,8 +107,11 @@ Notes:
 1. Vercel dashboard → **Add New → Project** → import the repo.
 2. **Root Directory: `apps/web`.** Framework preset: Next.js (detected). Leave
    the build command as is; `prebuild` copies the MapLibre worker.
-3. Environment variable (Production, and Preview if you want previews):
+3. Environment variables (Production, and Preview if you want previews):
    - `NEXT_PUBLIC_API_URL` = `https://<your-service>.onrender.com` (no trailing slash)
+   - `NEXT_PUBLIC_SITE_URL` = the site's public address, e.g. `https://blr-atlas.vercel.app`
+     (optional on Vercel: without it, the production domain is used). Link
+     previews, the sitemap and robots.txt need absolute URLs.
 
    `NEXT_PUBLIC_*` values are baked in **at build time**. If you change it,
    redeploy.
