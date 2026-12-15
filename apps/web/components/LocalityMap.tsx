@@ -9,6 +9,7 @@ import type { LocalityDetail, PlaceFeatureCollection } from "@/lib/api/types";
 import { CATEGORIES } from "@/lib/categories";
 import { MAP_ATTRIBUTION, MAP_STYLE_URL, MAPLIBRE_WORKER_URL, MIN_ZOOM } from "@/lib/map-config";
 import { placeOnMapHref } from "@/lib/locality-links";
+import { MAX_PITCH, TILT_PITCH, TiltControl, add3d } from "@/lib/map-3d";
 
 setWorkerUrl(MAPLIBRE_WORKER_URL);
 
@@ -31,8 +32,8 @@ const categoryColor: ExpressionSpecification = [
 ] as unknown as ExpressionSpecification;
 
 /**
- * A small, self-contained map for a locality page: its area and every place
- * assigned to it, coloured by category. An approximate area is drawn dashed,
+ * A small, self-contained map for a locality page, in 3D like the main map:
+ * its area and every place assigned to it, coloured by category. An approximate area is drawn dashed,
  * matching the "approximate" note on the page. Clicking a place opens it on
  * the main map.
  */
@@ -52,14 +53,20 @@ export default function LocalityMap({ area, approximate, bbox, places }: Localit
       container,
       style: MAP_STYLE_URL,
       bounds: bbox,
-      fitBoundsOptions: { padding: 24 },
+      // Tilted like the main map, so the neighbourhood's buildings stand up.
+      // (Fitting the bounds sets the camera, so the tilt goes here too.)
+      fitBoundsOptions: { padding: 24, pitch: TILT_PITCH },
+      pitch: TILT_PITCH,
+      maxPitch: MAX_PITCH,
       minZoom: MIN_ZOOM,
       // Never collapse: OSM attribution must always be visible.
       attributionControl: { compact: false, customAttribution: MAP_ATTRIBUTION },
     });
-    map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
+    map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
+    map.addControl(new TiltControl(), "bottom-right");
 
     map.on("load", () => {
+      add3d(map);
       map.addSource("area", { type: "geojson", data: { type: "Feature", geometry: area, properties: {} } });
       map.addSource("places", { type: "geojson", data: places });
       map.addLayer({
