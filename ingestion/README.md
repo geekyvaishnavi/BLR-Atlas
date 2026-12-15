@@ -304,3 +304,56 @@ uv run --project ingestion python -m ingestion.load localities   # areas + reass
 `load osm` also reassigns localities after loading places, so new places
 pick theirs up. `ingestion/fixtures/localities/` is a real fetch run
 (2026-12-13), copied unchanged. © OpenStreetMap contributors, ODbL.
+
+## 12. Photos (Wikimedia Commons)
+
+Added 2026-12-15. Photos for places (PRODUCT.md §5.5 "available
+photographs") and a cover photo for localities.
+
+**Only links OSM states.** Nothing is searched for by name.
+- A place's `wikidata=Q…` tag → that Wikidata item's **image (P18)**, in
+  Wikidata's order (deprecated statements skipped).
+- A place's `wikimedia_commons=File:…` tag → that file.
+- `wikimedia_commons=Category:…` is **not used**: checked 2026-12-15,
+  "Category:Mavalli Tiffin Room" held flower-show photos and company logos.
+- A locality uses the P18 of its **own** OSM place node only. MG Road's
+  centre is a metro station (`centre_label`), so it gets no cover: the photo
+  would be of the station.
+
+**Only open, creditable licences.** Commons' own metadata decides:
+- Kept: public domain, CC0, CC BY *x.y*, CC BY-SA *x.y*.
+- Skipped: everything else, including GFDL-only (it requires shipping the
+  licence text), and CC BY/BY-SA files with no stated author (we couldn't
+  credit them). A public-domain file with no author is credited
+  "Wikimedia Commons".
+- Also skipped: non-bitmaps (SVG, PDF), and files under 480 px wide.
+- Every photo keeps `source_url` (its Commons page), `licence`,
+  `licence_url` and `attribution` (Commons' Artist field, as text). The UI
+  always shows them under the photo (`components/Photo.tsx`).
+
+At most 3 photos per place (Wikidata's choice first), 1 per locality. Images
+are hotlinked from `upload.wikimedia.org` at 960 px wide, as Commons allows.
+
+**Coverage is small.** On 2026-12-15, 42 of ~11,200 loaded places had a
+`wikidata` or `wikimedia_commons` tag. 29 got a photo (1 GFDL-only and 1
+uncredited file were skipped). Of the localities, only Whitefield's item has
+an image. Coverage grows as people add P18 on Wikidata, or the tags on OSM.
+
+```bash
+# After `fetch osm` and `fetch localities`: follows the links of the latest runs.
+uv run --project ingestion python -m ingestion.fetch wikimedia   # → .cache/wikimedia/<ts>/
+uv run --project ingestion python -m ingestion.load wikimedia    # replaces all Commons photos
+```
+
+- The fetch records the links it followed (`links.json`), then the raw
+  Wikidata and Commons API responses, 50 per request, sequentially, with the
+  usual User-Agent and backoff. No `maxlag`: these are a few reads, and
+  Wikidata's maxlag includes a query-service delay that often stays above
+  5 s.
+- The load replaces every `source = 'wikimedia_commons'` row in
+  `place_images` and `locality_images` in one transaction, and writes a
+  `data_imports` row (`source = 'wikimedia'`). Places are matched on OSM
+  `source_id`, so run it after `load osm`.
+- `ingestion/fixtures/wikimedia/` is a real fetch run (2026-12-15), copied
+  unchanged. Wikidata content is CC0; Commons file metadata is from each
+  file's description page.

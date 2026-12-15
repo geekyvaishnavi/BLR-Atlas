@@ -10,6 +10,7 @@ export type PlaceFeatureCollection = Schemas["PlaceFeatureCollection"];
 export type PlaceFeature = Schemas["PlaceFeature"];
 export type PlaceDetail = Schemas["PlaceDetail"];
 export type Amenity = Schemas["Amenity"];
+export type Image = Schemas["Image"];
 export type SearchResults = Schemas["SearchResults"];
 export type PlaceSuggestion = Schemas["PlaceSuggestion"];
 export type LocalitySuggestion = Schemas["LocalitySuggestion"];

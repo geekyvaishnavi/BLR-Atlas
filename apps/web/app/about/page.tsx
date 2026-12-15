@@ -48,6 +48,25 @@ export default function AboutPage() {
         </section>
 
         <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Photos</h2>
+          <p className="text-zinc-700">
+            Photos come from{" "}
+            <a href="https://commons.wikimedia.org" target="_blank" rel="noopener noreferrer" className={linkClass}>
+              Wikimedia Commons
+            </a>
+            , and only when OpenStreetMap links a place to them: either directly to a photo, or to the
+            place&apos;s{" "}
+            <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer" className={linkClass}>
+              Wikidata
+            </a>{" "}
+            entry and its chosen image. We never search for photos by name. Each photo shows its author and
+            licence and links to its page on Commons. We only use photos in the public domain or under CC BY
+            or CC BY-SA. Most places don&apos;t have a photo yet; adding one on Wikidata or Commons, and the
+            link on OpenStreetMap, brings it here.
+          </p>
+        </section>
+
+        <section className="space-y-3">
           <h2 className="text-lg font-semibold">Neighbourhoods</h2>
           <p className="text-zinc-700">
             OpenStreetMap has a complete outline for only one of our neighbourhoods, HSR Layout. The others

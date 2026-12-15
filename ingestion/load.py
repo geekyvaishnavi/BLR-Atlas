@@ -2,6 +2,7 @@
 
     uv run --project ingestion python -m ingestion.load osm
     uv run --project ingestion python -m ingestion.load localities
+    uv run --project ingestion python -m ingestion.load wikimedia
 
 Upserts on (source, source_id), so re-running adds nothing new. All place and
 amenity changes happen in one transaction; a data_imports row records each run
@@ -31,11 +32,13 @@ from datetime import UTC, datetime
 import psycopg
 
 from ingestion.config import database_url
-from ingestion.sources import osm_localities
+from ingestion.sources import osm_localities, wikimedia
 from ingestion.transform import localities as localities_transform
 from ingestion.transform import osm as osm_transform
+from ingestion.transform import wikimedia as wikimedia_transform
 from ingestion.transform.localities import LocalityRecord
 from ingestion.transform.osm import PlaceRecord
+from ingestion.transform.wikimedia import ImageRecord, ImagesResult
 
 # Columns compared to decide whether a place's content changed. Excludes
 # locality (assign_localities owns it) and last_updated (bumped on every run).
@@ -289,6 +292,143 @@ def assign_localities(conn: psycopg.Connection) -> dict[str, int]:
         return dict(cur.fetchall())
 
 
+IMAGE_COLUMNS = (
+    "image_url",
+    "source_url",
+    "licence",
+    "licence_url",
+    "attribution",
+    "source",
+    "width",
+    "height",
+    "position",
+)
+
+
+@dataclass(frozen=True)
+class ImageStats:
+    place_images: int
+    locality_images: int
+    places_missing: int  # linked in the run but not in the database (load osm first)
+
+
+def load_images(
+    conn: psycopg.Connection, images: ImagesResult, *, place_source: str = "osm"
+) -> ImageStats:
+    """Replace every photo from Wikimedia Commons with this run's. Does not commit.
+
+    Photos carry nothing of ours (no edits, no verification), so the run's set
+    simply replaces the old one. Places are matched on source_id among places
+    from `place_source` (OSM); localities on slug.
+    """
+    sources = {
+        r.source
+        for records in [*images.places.values(), *images.localities.values()]
+        for r in records
+    }
+    if sources - {wikimedia_transform.SOURCE}:
+        raise ValueError(f"unexpected image sources {sorted(sources)}")
+    source = wikimedia_transform.SOURCE
+
+    def rows(owner: str, records: list[ImageRecord]):
+        for r in records:
+            yield [owner, *(getattr(r, c) for c in IMAGE_COLUMNS)]
+
+    columns = _sql_list(IMAGE_COLUMNS)
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_advisory_xact_lock(%s)", (_LOCK_KEY,))
+        cur.execute(
+            """
+            DROP TABLE IF EXISTS pg_temp.stage_images;
+            CREATE TEMP TABLE stage_images (
+                owner text, image_url text, source_url text, licence text, licence_url text,
+                attribution text, source text, width integer, height integer, position smallint,
+                kind text
+            ) ON COMMIT DROP;
+            """
+        )
+        with cur.copy(f"COPY stage_images (owner, {columns}, kind) FROM STDIN") as copy:
+            for kind, by_owner in (("place", images.places), ("locality", images.localities)):
+                for owner, records in by_owner.items():
+                    for row in rows(owner, records):
+                        copy.write_row([*row, kind])
+
+        cur.execute("DELETE FROM place_images WHERE source = %s", (source,))
+        cur.execute("DELETE FROM locality_images WHERE source = %s", (source,))
+        cur.execute(
+            f"""
+            INSERT INTO place_images (place_id, {columns})
+            SELECT p.id, {_sql_list(IMAGE_COLUMNS, "s.")}
+            FROM stage_images s
+            JOIN places p ON p.source = %(place_source)s AND p.source_id = s.owner
+            WHERE s.kind = 'place'
+            ON CONFLICT (place_id, image_url) DO NOTHING
+            """,
+            {"place_source": place_source},
+        )
+        place_images = cur.rowcount
+        cur.execute(
+            f"""
+            INSERT INTO locality_images (locality_id, {columns})
+            SELECT l.id, {_sql_list(IMAGE_COLUMNS, "s.")}
+            FROM stage_images s JOIN localities l ON l.slug = s.owner
+            WHERE s.kind = 'locality'
+            ON CONFLICT (locality_id, image_url) DO NOTHING
+            """
+        )
+        locality_images = cur.rowcount
+        cur.execute(
+            """
+            SELECT count(DISTINCT s.owner) FROM stage_images s
+            WHERE s.kind = 'place' AND NOT EXISTS (
+                SELECT 1 FROM places p WHERE p.source = %(place_source)s AND p.source_id = s.owner
+            )
+            """,
+            {"place_source": place_source},
+        )
+        (places_missing,) = cur.fetchone()
+    return ImageStats(place_images, locality_images, places_missing)
+
+
+def run_wikimedia_import(url: str | None = None) -> ImageStats:
+    """Transform the latest cached Wikimedia run and load it, recording a data_imports row."""
+    run_dir = wikimedia.latest_complete_run()
+    result = wikimedia_transform.transform_run(wikimedia_transform.read_run(run_dir))
+    skipped = ", ".join(f"{reason} {n}" for reason, n in sorted(result.skipped.items()))
+    print(
+        f"Run {run_dir.name}: photos for {len(result.places)} places and"
+        f" {len(result.localities)} localities; skipped: {skipped or 'none'}"
+    )
+    processed = sum(len(v) for v in [*result.places.values(), *result.localities.values()])
+    with psycopg.connect(url or database_url(), autocommit=True) as conn:
+        with conn.transaction():
+            (import_id,) = conn.execute(
+                "INSERT INTO data_imports (source, imported_at) VALUES (%s, now()) RETURNING id",
+                ("wikimedia",),
+            ).fetchone()
+        try:
+            with conn.transaction():
+                stats = load_images(conn, result)
+                conn.execute(
+                    """
+                    UPDATE data_imports
+                    SET status = 'succeeded', finished_at = now(), records_processed = %s,
+                        records_added = %s
+                    WHERE id = %s
+                    """,
+                    (processed, stats.place_images + stats.locality_images, import_id),
+                )
+        except Exception as exc:
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE data_imports SET status = 'failed', finished_at = now(), error = %s"
+                    " WHERE id = %s",
+                    (f"{type(exc).__name__}: {exc}", import_id),
+                )
+            raise
+    return stats
+
+
 def run_localities_import(url: str | None = None) -> dict[str, int]:
     """Load the latest cached localities run and reassign places, in one transaction."""
     run_dir = osm_localities.latest_complete_run()
@@ -346,8 +486,24 @@ def run_import(source: str, url: str | None = None) -> LoadStats:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m ingestion.load", description=__doc__)
-    parser.add_argument("source", choices=["osm", "localities"])
+    parser.add_argument("source", choices=["osm", "localities", "wikimedia"])
     args = parser.parse_args(argv)
+    if args.source == "wikimedia":
+        try:
+            image_stats = run_wikimedia_import()
+        except (FileNotFoundError, psycopg.OperationalError) as exc:
+            print(f"Load failed: {exc}", file=sys.stderr)
+            return 1
+        print(
+            f"photos: {image_stats.place_images} on places,"
+            f" {image_stats.locality_images} on localities"
+        )
+        if image_stats.places_missing:
+            print(
+                f"note: {image_stats.places_missing} linked places aren't in the database;"
+                " run `ingestion.load osm` first."
+            )
+        return 0
     if args.source == "localities":
         try:
             counts = run_localities_import()

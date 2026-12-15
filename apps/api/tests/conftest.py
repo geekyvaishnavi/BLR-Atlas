@@ -62,16 +62,18 @@ def _seed() -> None:
     from sqlalchemy import func, insert, text
 
     from app.db import engine
-    from app.models import DataImport, Locality, Place, PlaceAmenity
+    from app.models import DataImport, Locality, LocalityImage, Place, PlaceAmenity, PlaceImage
 
     data = json.loads(FIXTURE.read_text())
     with engine.begin() as conn:
         conn.execute(
             text(
-                "TRUNCATE places, place_amenities, place_images, localities, data_imports"
+                "TRUNCATE places, place_amenities, place_images, localities, locality_images,"
+                " data_imports"
                 " RESTART IDENTITY CASCADE"
             )
         )
+        images = data["images"]
         for row in data["places"]:
             amenities = row.pop("amenities")
             place_id = conn.scalar(
@@ -79,16 +81,22 @@ def _seed() -> None:
             )
             for a in amenities:
                 conn.execute(insert(PlaceAmenity).values(place_id=place_id, **a))
+            for image in images["places"].get(row["source_id"], []):
+                conn.execute(insert(PlaceImage).values(place_id=place_id, **image))
         for row in data["localities"]:
             row = dict(row)
-            conn.execute(
-                insert(Locality).values(
+            locality_id = conn.scalar(
+                insert(Locality)
+                .values(
                     **{k: v for k, v in row.items() if not k.endswith("_wkt")},
                     boundary_geometry=func.ST_GeogFromText(row["area_wkt"]),
                     centre=func.ST_GeogFromText(row["centre_wkt"]),
                     last_updated=IMPORTED_AT,
                 )
+                .returning(Locality.id)
             )
+            for image in images["localities"].get(row["slug"], []):
+                conn.execute(insert(LocalityImage).values(locality_id=locality_id, **image))
         conn.execute(
             insert(DataImport).values(
                 source="osm",

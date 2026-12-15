@@ -67,6 +67,7 @@ cd ../..
 # Data, in this order: localities first, so places get their locality on load
 uv run --project ingestion python -m ingestion.load localities
 uv run --project ingestion python -m ingestion.load osm
+uv run --project ingestion python -m ingestion.load wikimedia   # photos; needs the places loaded
 ```
 
 Check it:

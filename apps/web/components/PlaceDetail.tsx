@@ -18,6 +18,7 @@ import {
 } from "@/lib/place-format";
 import type { PlaceDetailState } from "@/lib/use-place-detail";
 import Icon, { type IconName } from "./Icon";
+import Photo from "./Photo";
 
 type PlaceDetailProps = {
   state: PlaceDetailState;
@@ -134,8 +135,13 @@ function PlaceDetailBody({ place }: { place: Place }) {
   const firstWebsite = websites.map(websiteHref).find((href) => href !== null) ?? null;
   const hasInfo = place.address || place.opening_hours || websites.length > 0 || phones.length > 0;
 
+  const [cover, ...morePhotos] = place.images;
+
   return (
     <div className="space-y-5">
+      {/* Photos lead: they say more about a place at a glance than any field. */}
+      {cover && <Photo image={cover} alt={`Photo of ${place.name}`} eager />}
+
       <div className="flex gap-2">
         <ActionLink href={directionsHref(place.latitude, place.longitude)} icon="directions" primary>
           Directions
@@ -239,25 +245,15 @@ function PlaceDetailBody({ place }: { place: Place }) {
         </section>
       )}
 
-      {place.images.length > 0 && (
+      {morePhotos.length > 0 && (
         <section aria-labelledby={`${id}-photos`} className="space-y-2.5">
           <h3 id={`${id}-photos`} className={sectionHeading}>
-            Photos
+            More photos
           </h3>
           <ul className="space-y-3">
-            {place.images.map((image) => (
+            {morePhotos.map((image) => (
               <li key={image.image_url}>
-                {/* Images come from third-party hosts with their own licences; no Next.js optimisation. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={image.image_url}
-                  alt=""
-                  loading="lazy"
-                  className="w-full rounded-xl ring-1 ring-black/5"
-                />
-                <p className="mt-1 text-xs text-zinc-500">
-                  {image.attribution} · {image.licence}
-                </p>
+                <Photo image={image} alt={`Photo of ${place.name}`} />
               </li>
             ))}
           </ul>

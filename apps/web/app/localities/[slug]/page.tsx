@@ -6,6 +6,7 @@ import CategoryBars from "@/components/CategoryBars";
 import LocalityMapLoader from "@/components/LocalityMapLoader";
 import LocalityPlaceList from "@/components/LocalityPlaceList";
 import PageHeader from "@/components/PageHeader";
+import Photo from "@/components/Photo";
 import { ApiError, fetchLocality, fetchPlaces } from "@/lib/api/client";
 import { describeArea, localityOnMapHref } from "@/lib/locality-links";
 import { formatDate } from "@/lib/place-format";
@@ -47,17 +48,23 @@ async function LocalityContent({ params }: { params: PageProps<"/localities/[slu
     throw error;
   }
   const approximate = locality.area_kind === "approximate";
+  const [cover] = locality.images;
   const updated = formatDate(locality.last_updated);
 
   return (
     <div className="mt-3 space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{locality.name}</h1>
-        <p className="text-zinc-600">
-          {locality.place_count.toLocaleString("en-IN")} {locality.place_count === 1 ? "place" : "places"} on BLR
-          Atlas
-        </p>
-      </div>
+      {cover ? (
+        <Photo image={cover} alt={`Photo of ${locality.name}`} eager aspectClassName="aspect-[16/9] md:aspect-[3/1]">
+          {/* The name over the photo, on a dark fade so it stays readable on any photo. */}
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent px-5 pt-16 pb-4 text-white">
+            <LocalityTitle name={locality.name} count={locality.place_count} />
+          </div>
+        </Photo>
+      ) : (
+        <div className="text-zinc-900 [&_p]:text-zinc-600">
+          <LocalityTitle name={locality.name} count={locality.place_count} />
+        </div>
+      )}
 
       <section aria-label="Map" className="space-y-2">
         <div className="relative h-[22rem] overflow-hidden rounded-xl ring-1 ring-zinc-200 md:h-[28rem]">
@@ -101,6 +108,17 @@ async function LocalityContent({ params }: { params: PageProps<"/localities/[slu
         </a>
         , {locality.attribution}, {locality.licence}. Updated {updated}.
       </footer>
+    </div>
+  );
+}
+
+function LocalityTitle({ name, count }: { name: string; count: number }) {
+  return (
+    <div className="space-y-1">
+      <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{name}</h1>
+      <p className="opacity-90">
+        {count.toLocaleString("en-IN")} {count === 1 ? "place" : "places"} on BLR Atlas
+      </p>
     </div>
   );
 }

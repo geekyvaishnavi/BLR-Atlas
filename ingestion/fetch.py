@@ -4,17 +4,18 @@ Usage (from the repo root):
     uv run --project ingestion python -m ingestion.fetch osm
     uv run --project ingestion python -m ingestion.fetch osm --category cafe --category museum
     uv run --project ingestion python -m ingestion.fetch localities
+    uv run --project ingestion python -m ingestion.fetch wikimedia   # after osm and localities
 """
 
 import argparse
 import sys
 
-from ingestion.sources import osm, osm_localities
+from ingestion.sources import osm, osm_localities, wikimedia
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m ingestion.fetch", description=__doc__)
-    parser.add_argument("source", choices=["osm", "localities"])
+    parser.add_argument("source", choices=["osm", "localities", "wikimedia"])
     parser.add_argument(
         "--category",
         action="append",
@@ -23,9 +24,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    if args.category and args.source != "osm":
+        parser.error("--category only applies to osm")
+    if args.source == "wikimedia":
+        try:
+            wikimedia.fetch()
+        except (FileNotFoundError, wikimedia.WikimediaError) as exc:
+            print(f"Fetch failed: {exc}", file=sys.stderr)
+            return 1
+        return 0
     if args.source == "localities":
-        if args.category:
-            parser.error("--category only applies to osm")
         try:
             osm_localities.fetch()
         except osm_localities.OsmApiError as exc:

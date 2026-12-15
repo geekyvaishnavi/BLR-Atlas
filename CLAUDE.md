@@ -21,6 +21,7 @@
 - Transform dry run (from repo root): `uv run --project ingestion python -m ingestion.transform osm`
 - Load into DB (from repo root, DB running): `uv run --project ingestion python -m ingestion.load osm`
 - Localities (from repo root): `uv run --project ingestion python -m ingestion.fetch localities`, then `... ingestion.load localities`
+- Photos (from repo root, after osm and localities): `uv run --project ingestion python -m ingestion.fetch wikimedia`, then `... ingestion.load wikimedia`
 - After API changes: `cd apps/api && uv run python -m app.openapi_export && cd ../web && npm run gen:api`
 - Run web: `cd apps/web && npm run dev` (http://localhost:3000)
 - Run API: `cd apps/api && uv run uvicorn app.main:app --reload --port 8000`

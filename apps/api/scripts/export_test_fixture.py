@@ -3,8 +3,8 @@
 Fixtures must be real extracts (CLAUDE.md): this copies rows the ingestion
 pipeline loaded from OSM, for the same elements as the ingestion fixture
 (ingestion/fixtures/osm_elements.json), plus every locality with its area, so
-places keep the locality the loader assigned. Run after
-`python -m ingestion.load osm` and `python -m ingestion.load localities`:
+places keep the locality the loader assigned, and the photos loaded for them.
+Run after `python -m ingestion.load` osm, localities and wikimedia:
 
     cd apps/api && uv run python -m scripts.export_test_fixture
 """
@@ -40,6 +40,18 @@ PLACE_COLUMNS = (
     "opening_hours",
 )
 
+IMAGE_COLUMNS = (
+    "image_url",
+    "source_url",
+    "licence",
+    "licence_url",
+    "attribution",
+    "source",
+    "width",
+    "height",
+    "position",
+)
+
 LOCALITY_COLUMNS = (
     "slug",
     "name",
@@ -61,7 +73,7 @@ def main() -> None:
         places = session.scalars(
             select(Place)
             .where(Place.source == "osm", Place.source_id.in_(source_ids))
-            .options(selectinload(Place.amenities))
+            .options(selectinload(Place.amenities), selectinload(Place.images))
             .order_by(Place.source_id)
         ).all()
         localities = session.execute(
@@ -69,7 +81,9 @@ def main() -> None:
                 Locality,
                 func.ST_AsText(Locality.boundary_geometry).label("area_wkt"),
                 func.ST_AsText(Locality.centre).label("centre_wkt"),
-            ).order_by(Locality.slug)
+            )
+            .options(selectinload(Locality.images))
+            .order_by(Locality.slug)
         ).all()
     if not places:
         raise SystemExit("No fixture places in the database. Run the ingestion load first.")
@@ -93,15 +107,27 @@ def main() -> None:
         }
         for p in places
     ]
+    images = {
+        "places": {p.source_id: [image_row(i) for i in p.images] for p in places if p.images},
+        "localities": {
+            row.Locality.slug: [image_row(i) for i in row.Locality.images]
+            for row in localities
+            if row.Locality.images
+        },
+    }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(
         json.dumps(
             {
-                "description": "Real places loaded from OSM by the ingestion pipeline.",
+                "description": (
+                    "Real places loaded from OSM by the ingestion pipeline. Images: real"
+                    " records loaded from Wikimedia Commons (ingestion/README.md §12)."
+                ),
                 "licence": "ODbL-1.0",
                 "attribution": "© OpenStreetMap contributors",
                 "places": rows,
                 "localities": locality_rows,
+                "images": images,
             },
             indent=2,
             ensure_ascii=False,
@@ -109,6 +135,10 @@ def main() -> None:
         + "\n"
     )
     print(f"Wrote {len(rows)} places and {len(locality_rows)} localities to {OUT}")
+
+
+def image_row(image) -> dict:
+    return {c: getattr(image, c) for c in IMAGE_COLUMNS}
 
 
 if __name__ == "__main__":

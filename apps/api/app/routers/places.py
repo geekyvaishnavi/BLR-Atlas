@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.catalog import CATEGORY_LABELS, CUISINE_AMENITY, FILTERS_BY_KEY
 from app.db import get_session
+from app.images import image_out
 from app.models import CATEGORY_IDS, Locality, Place, PlaceAmenity
 from app.params import csv_list, parse_bbox, parse_point
 from app.schemas import (
@@ -133,15 +134,7 @@ def get_place(place_id: int, session: Annotated[Session, Depends(get_session)]) 
             {"amenity": a.amenity, "value": a.value, "source": a.source, "verified": a.verified}
             for a in sorted(place.amenities, key=lambda a: (a.amenity, a.value))
         ],
-        images=[
-            {
-                "image_url": i.image_url,
-                "attribution": i.attribution,
-                "licence": i.licence,
-                "source": i.source,
-            }
-            for i in place.images
-        ],
+        images=[image_out(i) for i in place.images],
         source=place.source,
         source_id=place.source_id,
         source_url=place.source_url,

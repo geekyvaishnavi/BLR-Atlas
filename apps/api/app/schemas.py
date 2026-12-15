@@ -39,11 +39,17 @@ class Amenity(BaseModel):
     verified: bool
 
 
-class PlaceImage(BaseModel):
+class Image(BaseModel):
+    """A photo with what crediting it needs. Shown with its author and licence, linked."""
+
     image_url: str
-    attribution: str
-    licence: str
+    source_url: str = Field(description="The photo's page, e.g. on Wikimedia Commons.")
+    licence: str = Field(description='As the source names it, e.g. "CC BY-SA 4.0".')
+    licence_url: str | None = Field(description="None for public domain.")
+    attribution: str = Field(description="The author, as the source states it.")
     source: str
+    width: int | None
+    height: int | None
 
 
 class PlaceDetail(BaseModel):
@@ -61,7 +67,7 @@ class PlaceDetail(BaseModel):
     phone: str | None
     opening_hours: str | None = Field(description="Raw OSM opening_hours syntax.")
     amenities: list[Amenity]
-    images: list[PlaceImage]
+    images: list[Image] = Field(description="Wikidata's chosen image first.")
     source: str
     source_id: str
     source_url: str
@@ -144,6 +150,9 @@ class LocalityDetail(BaseModel):
     last_updated: datetime
     place_count: int
     category_counts: list[CategoryCount]
+    images: list[Image] = Field(
+        description="Cover photo, from the Wikidata item of the locality's own OSM place."
+    )
 
 
 # --- /meta ----------------------------------------------------------------------------

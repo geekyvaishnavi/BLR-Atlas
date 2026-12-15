@@ -620,6 +620,80 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "Image": {
+        "properties": {
+          "image_url": {
+            "type": "string",
+            "title": "Image Url"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url",
+            "description": "The photo's page, e.g. on Wikimedia Commons."
+          },
+          "licence": {
+            "type": "string",
+            "title": "Licence",
+            "description": "As the source names it, e.g. \"CC BY-SA 4.0\"."
+          },
+          "licence_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence Url",
+            "description": "None for public domain."
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "description": "The author, as the source states it."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image_url",
+          "source_url",
+          "licence",
+          "licence_url",
+          "attribution",
+          "source",
+          "width",
+          "height"
+        ],
+        "title": "Image",
+        "description": "A photo with what crediting it needs. Shown with its author and licence, linked."
+      },
       "ImportInfo": {
         "properties": {
           "imported_at": {
@@ -764,6 +838,14 @@
             },
             "type": "array",
             "title": "Category Counts"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/Image"
+            },
+            "type": "array",
+            "title": "Images",
+            "description": "Cover photo, from the Wikidata item of the locality's own OSM place."
           }
         },
         "type": "object",
@@ -783,7 +865,8 @@
           "attribution",
           "last_updated",
           "place_count",
-          "category_counts"
+          "category_counts",
+          "images"
         ],
         "title": "LocalityDetail"
       },
@@ -990,10 +1073,11 @@
           },
           "images": {
             "items": {
-              "$ref": "#/components/schemas/PlaceImage"
+              "$ref": "#/components/schemas/Image"
             },
             "type": "array",
-            "title": "Images"
+            "title": "Images",
+            "description": "Wikidata's chosen image first."
           },
           "source": {
             "type": "string",
@@ -1124,34 +1208,6 @@
           "category"
         ],
         "title": "PlaceFeatureProperties"
-      },
-      "PlaceImage": {
-        "properties": {
-          "image_url": {
-            "type": "string",
-            "title": "Image Url"
-          },
-          "attribution": {
-            "type": "string",
-            "title": "Attribution"
-          },
-          "licence": {
-            "type": "string",
-            "title": "Licence"
-          },
-          "source": {
-            "type": "string",
-            "title": "Source"
-          }
-        },
-        "type": "object",
-        "required": [
-          "image_url",
-          "attribution",
-          "licence",
-          "source"
-        ],
-        "title": "PlaceImage"
       },
       "PlaceSuggestion": {
         "properties": {

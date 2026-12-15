@@ -9,10 +9,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from geoalchemy2 import Geometry
 from sqlalchemy import cast, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.catalog import CATEGORY_LABELS
 from app.db import get_session
+from app.images import image_out
 from app.models import Locality, Place
 from app.schemas import CategoryCount, LocalityDetail, LocalitySummary, MultiPolygonGeometry
 
@@ -52,7 +53,9 @@ def get_locality(slug: str, session: Annotated[Session, Depends(get_session)]) -
             func.ST_YMax(area).label("north"),
             func.ST_X(centre).label("lon"),
             func.ST_Y(centre).label("lat"),
-        ).where(Locality.slug == slug)
+        )
+        .where(Locality.slug == slug)
+        .options(selectinload(Locality.images))
     ).one_or_none()
     if row is None:
         raise HTTPException(404, "Locality not found")
@@ -83,4 +86,5 @@ def get_locality(slug: str, session: Annotated[Session, Depends(get_session)]) -
         category_counts=[
             CategoryCount(category=c, label=CATEGORY_LABELS[c], count=n) for c, n in counts
         ],
+        images=[image_out(i) for i in locality.images],
     )

@@ -120,6 +120,18 @@ def test_boundary_locality_returns_its_outline(client):
     assert ring[0] == ring[-1] and len(ring) > 100
 
 
+def test_locality_cover_photo_is_credited(client):
+    (cover,) = client.get("/localities/whitefield").json()["images"]
+    assert cover["source_url"] == "https://commons.wikimedia.org/wiki/File:Shantinikethan.jpg"
+    assert cover["licence"].startswith("CC BY")
+    assert cover["attribution"]
+
+
+def test_locality_without_photo_has_none(client):
+    # MG Road's centre is a metro station; its photo isn't one of the locality.
+    assert client.get("/localities/mg-road").json()["images"] == []
+
+
 def test_unknown_locality_is_404(client):
     assert client.get("/localities/atlantis").status_code == 404
 

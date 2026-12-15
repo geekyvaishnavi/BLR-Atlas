@@ -18,6 +18,7 @@ from sqlalchemy import (
     Index,
     Integer,
     MetaData,
+    SmallInteger,
     Text,
     UniqueConstraint,
     func,
@@ -109,7 +110,10 @@ class Place(Base):
         back_populates="place", cascade="all, delete-orphan", passive_deletes=True
     )
     images: Mapped[list["PlaceImage"]] = relationship(
-        back_populates="place", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="place",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="PlaceImage.position",
     )
 
     __table_args__ = (
@@ -162,16 +166,25 @@ class PlaceAmenity(Base):
     )
 
 
-class PlaceImage(Base):
-    __tablename__ = "place_images"
+class ImageColumns:
+    """A photo and what crediting it needs (ingestion/README.md §12)."""
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"))
-    image_url: Mapped[str] = mapped_column(Text)
-    attribution: Mapped[str] = mapped_column(Text)
-    licence: Mapped[str] = mapped_column(Text)
-    source: Mapped[str] = mapped_column(Text)
+    image_url: Mapped[str] = mapped_column(Text)  # the file itself, at display size
+    source_url: Mapped[str] = mapped_column(Text)  # its page, e.g. on Wikimedia Commons
+    licence: Mapped[str] = mapped_column(Text)  # e.g. "CC BY-SA 4.0"
+    licence_url: Mapped[str | None] = mapped_column(Text)  # none for public domain
+    attribution: Mapped[str] = mapped_column(Text)  # the author, as the source states it
+    source: Mapped[str] = mapped_column(Text)  # e.g. "wikimedia_commons"
+    width: Mapped[int | None] = mapped_column(Integer)
+    height: Mapped[int | None] = mapped_column(Integer)
+    position: Mapped[int] = mapped_column(SmallInteger, server_default="0")  # 0 shows first
 
+
+class PlaceImage(ImageColumns, Base):
+    __tablename__ = "place_images"
+
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"))
     place: Mapped[Place] = relationship(back_populates="images")
 
     __table_args__ = (UniqueConstraint("place_id", "image_url"),)
@@ -215,6 +228,24 @@ class Locality(Base):
         ),
         Index("ix_localities_boundary_geometry", "boundary_geometry", postgresql_using="gist"),
     )
+
+    images: Mapped[list["LocalityImage"]] = relationship(
+        back_populates="locality",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="LocalityImage.position",
+    )
+
+
+class LocalityImage(ImageColumns, Base):
+    """A locality's cover photo. Only from its own OSM place's Wikidata item (README §12)."""
+
+    __tablename__ = "locality_images"
+
+    locality_id: Mapped[int] = mapped_column(ForeignKey("localities.id", ondelete="CASCADE"))
+    locality: Mapped[Locality] = relationship(back_populates="images")
+
+    __table_args__ = (UniqueConstraint("locality_id", "image_url"),)
 
 
 class DataImport(Base):

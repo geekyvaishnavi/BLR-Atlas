@@ -129,6 +129,23 @@ def test_detail_matches_source_and_keeps_attribution(client, fixture_places):
     assert body["images"] == []
 
 
+def test_detail_returns_photos_with_credit(client, fixture_places):
+    p = by_source_id(fixture_places, "way/41662659")  # Hesaraghatta Lake
+    place_id = next(
+        f["id"]
+        for f in client.get("/places", params={"categories": "lake"}).json()["features"]
+        if f["properties"]["name"] == p["name"]
+    )
+    (image,) = client.get(f"/places/{place_id}").json()["images"]
+    assert image["source_url"] == "https://commons.wikimedia.org/wiki/File:BangaloreLake.jpg"
+    assert image["licence"] == "CC BY 2.0"
+    assert image["licence_url"] == "https://creativecommons.org/licenses/by/2.0"
+    assert image["attribution"] == "The original uploader was Nikkul at English Wikipedia."
+    assert image["source"] == "wikimedia_commons"
+    assert image["width"] > 0 and image["height"] > 0
+    assert "position" not in image
+
+
 def test_detail_missing_fields_are_null_not_placeholders(client, fixture_places):
     p = by_source_id(fixture_places, "node/247974102")  # sparse real place
     place_id = next(

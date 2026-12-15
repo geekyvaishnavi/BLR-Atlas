@@ -223,6 +223,40 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * Image
+         * @description A photo with what crediting it needs. Shown with its author and licence, linked.
+         */
+        Image: {
+            /** Image Url */
+            image_url: string;
+            /**
+             * Source Url
+             * @description The photo's page, e.g. on Wikimedia Commons.
+             */
+            source_url: string;
+            /**
+             * Licence
+             * @description As the source names it, e.g. "CC BY-SA 4.0".
+             */
+            licence: string;
+            /**
+             * Licence Url
+             * @description None for public domain.
+             */
+            licence_url: string | null;
+            /**
+             * Attribution
+             * @description The author, as the source states it.
+             */
+            attribution: string;
+            /** Source */
+            source: string;
+            /** Width */
+            width: number | null;
+            /** Height */
+            height: number | null;
+        };
         /** ImportInfo */
         ImportInfo: {
             /**
@@ -293,6 +327,11 @@ export interface components {
             place_count: number;
             /** Category Counts */
             category_counts: components["schemas"]["CategoryCount"][];
+            /**
+             * Images
+             * @description Cover photo, from the Wikidata item of the locality's own OSM place.
+             */
+            images: components["schemas"]["Image"][];
         };
         /** LocalitySuggestion */
         LocalitySuggestion: {
@@ -366,8 +405,11 @@ export interface components {
             opening_hours: string | null;
             /** Amenities */
             amenities: components["schemas"]["Amenity"][];
-            /** Images */
-            images: components["schemas"]["PlaceImage"][];
+            /**
+             * Images
+             * @description Wikidata's chosen image first.
+             */
+            images: components["schemas"]["Image"][];
             /** Source */
             source: string;
             /** Source Id */
@@ -421,17 +463,6 @@ export interface components {
             name: string;
             /** Category */
             category: string;
-        };
-        /** PlaceImage */
-        PlaceImage: {
-            /** Image Url */
-            image_url: string;
-            /** Attribution */
-            attribution: string;
-            /** Licence */
-            licence: string;
-            /** Source */
-            source: string;
         };
         /** PlaceSuggestion */
         PlaceSuggestion: {
