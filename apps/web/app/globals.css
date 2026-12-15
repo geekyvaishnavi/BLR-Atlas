@@ -96,9 +96,16 @@ body {
   color: #333;
 }
 
-.maplibregl-ctrl-group button.map-tilt-toggle[aria-pressed="true"] {
+.maplibregl-ctrl-group button.map-tilt-toggle[aria-pressed="true"],
+.maplibregl-ctrl-group button.map-night-toggle[aria-pressed="true"] {
   background: var(--color-zinc-900);
   color: #fff;
+}
+
+.maplibregl-ctrl-group button.map-night-toggle {
+  display: grid;
+  place-items: center;
+  color: #333;
 }
 
 /* Hover tooltip on map points (MapView). */

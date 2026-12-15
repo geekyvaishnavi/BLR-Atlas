@@ -10,8 +10,8 @@ import { MAX_PITCH, TILT_PITCH } from "./map-config";
 export { MAX_PITCH, TILT_PITCH };
 
 const BUILDING_WALLS_LAYER = "buildings-3d-walls";
-const BUILDING_PAINTED_LAYER = "buildings-3d-painted";
-const BUILDING_ROOFS_LAYER = "buildings-3d-roofs";
+export const BUILDING_PAINTED_LAYER = "buildings-3d-painted";
+export const BUILDING_ROOFS_LAYER = "buildings-3d-roofs";
 
 /** From this height (metres) a building is drawn as a tower: concrete and glass, not plaster. */
 const TOWER_HEIGHT = 30;
@@ -42,13 +42,13 @@ const shown = ["!=", ["get", "hide_3d"], true];
 const hasColour = ["has", "colour"];
 
 /** Plaster and paint in the colours common on Bengaluru houses and shops. */
-const LOW_RISE_WALLS = ["#f1e6d2", "#ecd0b8", "#f6f4ef", "#e2dfd8", "#e9c9b4", "#efe2b8", "#dfe3d6"];
+export const LOW_RISE_WALLS = ["#f1e6d2", "#ecd0b8", "#f6f4ef", "#e2dfd8", "#e9c9b4", "#efe2b8", "#dfe3d6"];
 /** Office towers and apartment blocks: concrete and tinted glass. */
-const TOWER_WALLS = ["#d3d6d8", "#c3ccd4", "#d9d4cc"];
+export const TOWER_WALLS = ["#d3d6d8", "#c3ccd4", "#d9d4cc"];
 /** Terraces: weathered concrete. */
-const ROOFS = ["#cfd0cc", "#c3c5c2", "#d9d9d4", "#bcbfbd"];
+export const ROOFS = ["#cfd0cc", "#c3c5c2", "#d9d9d4", "#bcbfbd"];
 
-function pickById(prefixOrColours: string[] | ((i: number) => string), count: number): unknown {
+export function pickById(prefixOrColours: string[] | ((i: number) => string), count: number): unknown {
   const at = (i: number) =>
     typeof prefixOrColours === "function" ? prefixOrColours(i) : prefixOrColours[i];
   const cases: unknown[] = [];
@@ -77,8 +77,8 @@ const NAMED_COLOURS: Record<string, string> = {
   black: "#5e5e5e",
 };
 
-const wallImage = (i: number) => `building-wall-${i}`;
-const towerImage = (i: number) => `building-tower-${i}`;
+export const wallImage = (i: number) => `building-wall-${i}`;
+export const towerImage = (i: number) => `building-tower-${i}`;
 
 /** Expressions here are built in code, so they are checked by MapLibre at runtime, not by TypeScript. */
 const base = (id: string, paint: Record<string, unknown>, filter: unknown) =>
@@ -140,43 +140,50 @@ const roofsLayer = base(
   shown,
 );
 
+const TILE = 32;
+
+/** A wall texture tile: `wall` colour, with `windows` drawn on top. */
+export function drawTile(wall: string, windows: (ctx: CanvasRenderingContext2D) => void): ImageData | null {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = TILE;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = wall;
+  ctx.fillRect(0, 0, TILE, TILE);
+  windows(ctx);
+  return ctx.getImageData(0, 0, TILE, TILE);
+}
+
+/** Low-rise: one window per tile, with a darker sill line under it. */
+export const dayWallTile = (i: number) =>
+  drawTile(LOW_RISE_WALLS[i], (ctx) => {
+    ctx.fillStyle = "#9aa6ae";
+    ctx.fillRect(11, 10, 10, 11);
+    ctx.fillStyle = "rgb(0 0 0 / 0.06)";
+    ctx.fillRect(9, 21, 14, 2);
+  });
+
+/** Towers: a band of glass per floor, split by thin mullions. */
+export const dayTowerTile = (i: number) =>
+  drawTile(TOWER_WALLS[i], (ctx) => {
+    ctx.fillStyle = "#8fa3b4";
+    ctx.fillRect(0, 6, TILE, 18);
+    ctx.fillStyle = "rgb(255 255 255 / 0.25)";
+    ctx.fillRect(0, 6, TILE, 3);
+    ctx.fillStyle = TOWER_WALLS[i];
+    ctx.fillRect(15, 6, 2, 18);
+  });
+
 /**
  * Wall textures, drawn once into small tiles that repeat across each wall:
  * plaster with windows for low-rise, glass bands for towers.
  */
 function addBuildingImages(map: MapLibreMap): void {
-  const size = 32;
-  const draw = (id: string, wall: string, windows: (ctx: CanvasRenderingContext2D) => void) => {
-    if (map.hasImage(id)) return;
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.fillStyle = wall;
-    ctx.fillRect(0, 0, size, size);
-    windows(ctx);
-    map.addImage(id, ctx.getImageData(0, 0, size, size), { pixelRatio: 2 });
+  const add = (id: string, tile: ImageData | null) => {
+    if (tile && !map.hasImage(id)) map.addImage(id, tile, { pixelRatio: 2 });
   };
-  LOW_RISE_WALLS.forEach((wall, i) =>
-    draw(wallImage(i), wall, (ctx) => {
-      // One window per tile, with a darker sill line under it.
-      ctx.fillStyle = "#9aa6ae";
-      ctx.fillRect(11, 10, 10, 11);
-      ctx.fillStyle = "rgb(0 0 0 / 0.06)";
-      ctx.fillRect(9, 21, 14, 2);
-    }),
-  );
-  TOWER_WALLS.forEach((wall, i) =>
-    draw(towerImage(i), wall, (ctx) => {
-      // A band of glass per floor, split by thin mullions.
-      ctx.fillStyle = "#8fa3b4";
-      ctx.fillRect(0, 6, size, 18);
-      ctx.fillStyle = "rgb(255 255 255 / 0.25)";
-      ctx.fillRect(0, 6, size, 3);
-      ctx.fillStyle = wall;
-      ctx.fillRect(15, 6, 2, 18);
-    }),
-  );
+  LOW_RISE_WALLS.forEach((_, i) => add(wallImage(i), dayWallTile(i)));
+  TOWER_WALLS.forEach((_, i) => add(towerImage(i), dayTowerTile(i)));
 }
 
 /** Daytime sky: blue overhead, fading to a pale haze where it meets the ground. */

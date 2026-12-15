@@ -17,6 +17,7 @@ import type { PlaceFeatureCollection } from "@/lib/api/types";
 import { CATEGORIES } from "@/lib/categories";
 import { addMarkerImages } from "@/lib/map-markers";
 import { MAX_PITCH, TiltControl, add3d } from "@/lib/map-3d";
+import { NightControl } from "@/lib/map-night";
 import type { MapFocus } from "@/lib/map-focus";
 import { DEFAULT_VIEW, type MapViewState } from "@/lib/map-view";
 import {
@@ -148,6 +149,8 @@ export default function MapView({
     // The compass shows rotation and tilt; clicking it faces north again.
     map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
     map.addControl(new TiltControl(), "bottom-right");
+    const nightControl = new NightControl();
+    map.addControl(nightControl, "bottom-right");
     // Bottom corners stack upwards: added later, sits above the zoom buttons.
     const locateControl = new LocateControl(() => onLocateRef.current?.());
     locateControlRef.current = locateControl;
@@ -253,6 +256,7 @@ export default function MapView({
       if (hover) map.on("movestart", hideTooltip);
       map.on("moveend", reportView);
       map.on("move", () => radiusRef.current && !fixedCentreRef.current && drawCircle());
+      nightControl.restore();
       setReady(true);
       reportView();
     });

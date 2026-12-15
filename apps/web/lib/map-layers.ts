@@ -46,7 +46,7 @@ function categoryImage(prefix: (id: string) => string, fallback: string): Expres
   ] as unknown as ExpressionSpecification;
 }
 
-const categoryColor = [
+export const categoryColor = [
   "match",
   ["get", "category"],
   ...CATEGORIES.flatMap((c) => [c.id, c.color]),
