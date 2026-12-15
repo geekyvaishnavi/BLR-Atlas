@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import type { PlaceDetail as Place } from "@/lib/api/types";
 import { CATEGORIES } from "@/lib/categories";
@@ -16,6 +17,7 @@ import {
   websiteHref,
   websiteLabel,
 } from "@/lib/place-format";
+import { placeHref } from "@/lib/place-meta";
 import type { PlaceDetailState } from "@/lib/use-place-detail";
 import Icon, { type IconName } from "./Icon";
 import Photo from "./Photo";
@@ -47,7 +49,15 @@ export default function PlaceDetail({ state, onRetry, title, category }: PlaceDe
       />
       <div className="px-5 pb-5">
         {place ? (
-          <PlaceDetailBody place={place} />
+          <>
+            <PlaceDetailBody place={place} />
+            <Link
+              href={placeHref(place.id)}
+              className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-zinc-600 underline decoration-zinc-300 underline-offset-2 hover:text-zinc-900"
+            >
+              Open this place&apos;s own page
+            </Link>
+          </>
         ) : state.status === "not-found" ? (
           <p className="text-zinc-600">This place is no longer in our data.</p>
         ) : state.status === "error" ? (
@@ -69,6 +79,25 @@ export default function PlaceDetail({ state, onRetry, title, category }: PlaceDe
   );
 }
 
+/** A loaded place in full, outside the map: the same header and body as the map's card. */
+export function PlaceArticle({ place }: { place: Place }) {
+  return (
+    <article className="text-sm text-zinc-800">
+      <PlaceHeader
+        title={place.name}
+        categoryId={place.category}
+        categoryLabel={place.category_label}
+        subcategory={subcategoryLabel(place.subcategory)}
+        locality={place.locality}
+        heading="h1"
+      />
+      <div className="px-5 pb-5">
+        <PlaceDetailBody place={place} />
+      </div>
+    </article>
+  );
+}
+
 /** Category-tinted header: icon tile, name, category and locality. */
 function PlaceHeader({
   title,
@@ -76,12 +105,15 @@ function PlaceHeader({
   categoryLabel,
   subcategory,
   locality,
+  heading: Heading = "h2",
 }: {
   title: string;
   categoryId: string | null;
   categoryLabel: string | null;
   subcategory: string | null;
   locality: string | null;
+  /** h1 on the place's own page; h2 in the map's card. */
+  heading?: "h1" | "h2";
 }) {
   const category = CATEGORIES.find((c) => c.id === categoryId);
   const color = category?.color ?? "#52525b";
@@ -99,9 +131,9 @@ function PlaceHeader({
       >
         {category ? <Icon name={category.icon} className="size-6" /> : <Icon name="pin" className="size-6" />}
       </span>
-      <h2 className="mt-3 pr-8 text-[22px] leading-tight font-semibold tracking-tight text-balance text-zinc-900">
+      <Heading className="mt-3 pr-8 text-[22px] leading-tight font-semibold tracking-tight text-balance text-zinc-900">
         {title}
-      </h2>
+      </Heading>
       {(kind || locality) && (
         <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-zinc-600">
           {kind && (

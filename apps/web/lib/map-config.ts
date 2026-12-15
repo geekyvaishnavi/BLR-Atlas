@@ -3,6 +3,9 @@ import type { LngLatLike } from "maplibre-gl";
 /** Central Bengaluru, roughly around MG Road. [lng, lat] order, as MapLibre expects. */
 export const BENGALURU_CENTER: LngLatLike = [77.5946, 12.9716];
 export const DEFAULT_ZOOM = 11;
+
+/** [west, south, east, north]: the area the data covers. Same as apps/api/app/geo.py BENGALURU_BBOX. */
+export const BENGALURU_BBOX: [number, number, number, number] = [77.3, 12.65, 77.85, 13.25];
 export const MIN_ZOOM = 9;
 
 /** Camera tilt in 3D mode: enough to stand the buildings up, low enough that the city still fits on screen. */
