@@ -45,6 +45,8 @@ export default function PlacesMap({ focus = null, onFocusMap }: PlacesMapProps) 
   const searchParams = useSearchParams();
   // Read once: afterwards the map owns its position and writes it back.
   const [initialView] = useState(() => parseMapView(searchParams.get(MAP_PARAM)));
+  // A link to a view or a place opens right there; only a bare visit may fly in.
+  const [intro] = useState(() => !searchParams.has(MAP_PARAM) && !searchParams.has("place"));
   const [view, setView] = useState<{ bbox: BBox; centre: MapViewState } | null>(null);
 
   const { selected: categories } = useSelectedCategories();
@@ -198,6 +200,7 @@ export default function PlacesMap({ focus = null, onFocusMap }: PlacesMapProps) 
         <MapViewLoader
           className="absolute inset-0"
           initialView={initialView}
+          intro={intro}
           radiusM={radiusM}
           radiusCentre={radiusCentre}
           userLocation={position}

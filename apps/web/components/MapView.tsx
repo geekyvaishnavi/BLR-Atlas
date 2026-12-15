@@ -17,6 +17,7 @@ import type { PlaceFeatureCollection } from "@/lib/api/types";
 import { CATEGORIES } from "@/lib/categories";
 import { addMarkerImages } from "@/lib/map-markers";
 import { MAX_PITCH, TiltControl, add3d } from "@/lib/map-3d";
+import { INTRO_DURATION_MS, introStart, takeIntro } from "@/lib/map-intro";
 import { NightControl } from "@/lib/map-night";
 import type { MapFocus } from "@/lib/map-focus";
 import { DEFAULT_VIEW, type MapViewState } from "@/lib/map-view";
@@ -62,6 +63,8 @@ export type MapViewProps = {
   className?: string;
   /** Where to start; read once when the map is created. */
   initialView?: MapViewState;
+  /** May the map fly in on a first visit? Only when the link doesn't name a view or place. */
+  intro?: boolean;
   /** Draw a circle of this many metres around `radiusCentre`, or the map centre. */
   radiusM?: number | null;
   /**
@@ -93,6 +96,7 @@ export type MapViewProps = {
 export default function MapView({
   className,
   initialView = DEFAULT_VIEW,
+  intro = false,
   radiusM = null,
   radiusCentre = null,
   userLocation = null,
@@ -114,6 +118,10 @@ export default function MapView({
   const onLocateRef = useRef(onLocate);
   const locateControlRef = useRef<LocateControl | null>(null);
   const initialViewRef = useRef(initialView);
+  const introRef = useRef(intro);
+  // Decided once per mount: effects may run twice in development, and the
+  // first run already marks the fly-in as seen.
+  const flyInRef = useRef<boolean | null>(null);
   const radiusRef = useRef(radiusM);
   const fixedCentreRef = useRef(radiusCentre !== null);
   const detailsOpenRef = useRef(selectedPlace !== null);
@@ -131,16 +139,20 @@ export default function MapView({
     const container = containerRef.current;
     if (!container) return;
 
+    const target = initialViewRef.current;
+    flyInRef.current ??= introRef.current && takeIntro();
+    const flyIn = flyInRef.current;
+    const start = flyIn ? introStart(target) : target;
     const map = new MapLibreMap({
       container,
       style: MAP_STYLE_URL,
-      center: [initialViewRef.current.longitude, initialViewRef.current.latitude],
-      zoom: initialViewRef.current.zoom,
+      center: [start.longitude, start.latitude],
+      zoom: start.zoom,
       minZoom: MIN_ZOOM,
       // Opens tilted (unless the link says otherwise): buildings stand up as
       // you zoom in. The 3D button lays it flat.
-      bearing: initialViewRef.current.bearing,
-      pitch: initialViewRef.current.pitch,
+      bearing: start.bearing,
+      pitch: start.pitch,
       maxPitch: MAX_PITCH,
       // Never collapse: OSM attribution must always be visible.
       attributionControl: { compact: false, customAttribution: MAP_ATTRIBUTION },
@@ -259,6 +271,16 @@ export default function MapView({
       nightControl.restore();
       setReady(true);
       reportView();
+      if (flyIn) {
+        map.flyTo({
+          center: [target.longitude, target.latitude],
+          zoom: target.zoom,
+          bearing: target.bearing,
+          pitch: target.pitch,
+          duration: INTRO_DURATION_MS,
+          curve: 1.2,
+        });
+      }
     });
 
     // MapLibre only tracks window resizes; the sidebar changes our width too.
