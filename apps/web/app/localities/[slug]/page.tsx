@@ -9,13 +9,17 @@ import PageHeader from "@/components/PageHeader";
 import Photo from "@/components/Photo";
 import { ApiError, fetchLocality, fetchPlaces } from "@/lib/api/client";
 import { describeArea, localityOnMapHref } from "@/lib/locality-links";
+import { getLocality } from "@/lib/place-data";
 import { formatDate } from "@/lib/place-format";
 
-// Static: per-locality metadata would need the API at prerender time.
-export const metadata: Metadata = {
-  title: "Neighbourhood · BLR Atlas",
-  description: "Places in a Bengaluru neighbourhood, from OpenStreetMap.",
-};
+export async function generateMetadata(props: PageProps<"/localities/[slug]">): Promise<Metadata> {
+  const locality = await getLocality((await props.params).slug).catch(() => null);
+  if (!locality) {
+    return { title: "Neighbourhood · BLR Atlas", description: "Places in a Bengaluru neighbourhood." };
+  }
+  const description = `${locality.place_count.toLocaleString("en-IN")} places in ${locality.name}, Bengaluru: cafes, restaurants, parks and more on one map.`;
+  return { title: `${locality.name} · BLR Atlas`, description, openGraph: { title: locality.name, description } };
+}
 
 export default function LocalityPage(props: PageProps<"/localities/[slug]">) {
   return (

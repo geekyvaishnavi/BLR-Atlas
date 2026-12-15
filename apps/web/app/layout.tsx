@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { preconnect } from "react-dom";
 import { MAP_STYLE_URL } from "@/lib/map-config";
+import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,8 +16,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  // Link previews need absolute URLs.
+  metadataBase: siteUrl(),
   title: "BLR Atlas",
   description: "Discover Bengaluru, one place at a time.",
+  openGraph: { siteName: "BLR Atlas", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
