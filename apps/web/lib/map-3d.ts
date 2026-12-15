@@ -60,7 +60,7 @@ export const TOWER_WALLS = ["#ecedee", "#e4e8ec", "#efebe4"];
  * cooler with age. (Red tile roofs were tried: on a block merged into one
  * feature, a whole block turned red.)
  */
-export const ROOFS = ["#e8e7e3", "#e1e0dc", "#eeede9", "#dddcd9", "#e6e2dc", "#e2e5e5"];
+export const ROOFS = ["#f4f3f1", "#f0f0ee", "#f6f6f4", "#eeeeec", "#f2f0ee", "#f0f2f2"];
 
 /**
  * A building's id scrambled to a number in [0, 1): neighbouring buildings
