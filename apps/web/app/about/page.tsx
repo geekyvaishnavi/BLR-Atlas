@@ -45,6 +45,21 @@ export default function AboutPage() {
             </a>{" "}
             schema, drawn from OpenStreetMap data. Their credits are shown on every map.
           </p>
+          <p className="text-zinc-700">
+            The shape of the land comes from{" "}
+            <a
+              href="https://registry.opendata.aws/terrain-tiles/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={linkClass}
+            >
+              Terrain Tiles
+            </a>
+            : SRTM and GMTED2010 elevation data courtesy of the U.S. Geological Survey, and ETOPO1 from NOAA,
+            at true height. Buildings are drawn from their OpenStreetMap outlines and heights; their colours
+            and windows are only there to make the city readable, not a record of real buildings. Light and
+            sky follow where the sun really is over Bengaluru, and the map turns to night after dusk.
+          </p>
         </section>
 
         <section className="space-y-3">

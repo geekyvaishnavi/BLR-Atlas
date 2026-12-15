@@ -10,8 +10,6 @@ import {
   BUILDING_ROOFS_LAYER,
   LOW_RISE_WALLS,
   ROOFS,
-  SKY,
-  SUN,
   TOWER_WALLS,
   dayTowerTile,
   dayWallTile,
@@ -20,6 +18,7 @@ import {
   towerImage,
   wallImage,
 } from "./map-3d";
+import { HILLSHADE_LAYER, applyDaylight, phaseAt, type Phase } from "./map-daylight";
 import { DOT_LAYER, PLACES_SOURCE, categoryColor } from "./map-layers";
 
 /*
@@ -30,11 +29,15 @@ import { DOT_LAYER, PLACES_SOURCE, categoryColor } from "./map-layers";
  *
  * Every paint value night mode changes is saved first, and put back exactly
  * when switching back to day.
+ *
+ * By default the map follows Bengaluru's real sky: night after dusk, day from
+ * dawn. Pressing the button overrides that until the next sunrise or sunset.
  */
 
 const BASEMAP_SOURCE = "openmaptiles";
 const GLOW_LAYER = "place-glow";
-const STORAGE_KEY = "blr-atlas:night";
+const STORAGE_KEY = "blr-atlas:night-choice";
+const TICK_MS = 60_000;
 
 const NIGHT_SKY: SkySpecification = {
   "sky-color": "#0b1528",
@@ -146,8 +149,7 @@ export function setNight(map: MapLibreMap, night: boolean): void {
       if (map.getLayer(layer)) map.setPaintProperty(layer, property, value);
     });
     savedPaint.delete(map);
-    map.setLight(SUN);
-    map.setSky(SKY);
+    applyDaylight(map);
     updateTiles(map, false);
     if (map.getLayer(GLOW_LAYER)) map.setLayoutProperty(GLOW_LAYER, "visibility", "none");
     return;
@@ -173,6 +175,12 @@ export function setNight(map: MapLibreMap, night: boolean): void {
     setPaint(map, saved, BUILDING_PAINTED_LAYER, "fill-extrusion-color", pickById(NIGHT_PAINTED, NIGHT_PAINTED.length));
   if (map.getLayer(BUILDING_ROOFS_LAYER))
     setPaint(map, saved, BUILDING_ROOFS_LAYER, "fill-extrusion-color", pickById(NIGHT_ROOFS, ROOFS.length));
+  if (map.getLayer(HILLSHADE_LAYER)) {
+    setPaint(map, saved, HILLSHADE_LAYER, "hillshade-shadow-color", "rgba(0, 0, 0, 0.6)");
+    setPaint(map, saved, HILLSHADE_LAYER, "hillshade-highlight-color", "rgba(120, 140, 190, 0.12)");
+    setPaint(map, saved, HILLSHADE_LAYER, "hillshade-accent-color", "rgba(0, 0, 0, 0.3)");
+    setPaint(map, saved, HILLSHADE_LAYER, "hillshade-illumination-direction", 220);
+  }
   updateTiles(map, true);
   map.setLight(MOON);
   map.setSky(NIGHT_SKY);
@@ -183,20 +191,24 @@ export function setNight(map: MapLibreMap, night: boolean): void {
   }
 }
 
-function storedNight(): boolean {
+type Choice = { night: boolean; phase: Phase };
+
+/** The visitor's own choice, if made during the current day or night. */
+function storedChoice(phase: Phase): boolean | null {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "1";
+    const choice = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Choice | null;
+    return choice && choice.phase === phase && typeof choice.night === "boolean" ? choice.night : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-function storeNight(night: boolean) {
+function storeChoice(choice: Choice | null) {
   try {
-    if (night) localStorage.setItem(STORAGE_KEY, "1");
+    if (choice) localStorage.setItem(STORAGE_KEY, JSON.stringify(choice));
     else localStorage.removeItem(STORAGE_KEY);
   } catch {
-    // Private mode or storage blocked: night mode still works, it just isn't remembered.
+    // Storage blocked: the choice still applies, it just isn't remembered.
   }
 }
 
@@ -204,14 +216,15 @@ const MOON_ICON =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
 
 /**
- * Night mode toggle, styled like MapLibre's own controls. Remembered in this
- * browser. Call `restore()` once the map's own layers are added, to bring
- * back a remembered night.
+ * Night mode toggle, styled like MapLibre's own controls. Follows the real
+ * sky unless pressed; also keeps the day's light moving with the sun. Call
+ * `start()` once the map's own layers are added.
  */
 export class NightControl implements IControl {
   private map: MapLibreMap | null = null;
   private container: HTMLDivElement | null = null;
   private button: HTMLButtonElement | null = null;
+  private timer: ReturnType<typeof setInterval> | undefined;
   private night = false;
 
   onAdd(map: MapLibreMap): HTMLElement {
@@ -223,7 +236,7 @@ export class NightControl implements IControl {
     button.className = "map-night-toggle";
     button.innerHTML = MOON_ICON;
     button.setAttribute("aria-label", "Night mode");
-    button.addEventListener("click", () => this.set(!this.night));
+    button.addEventListener("click", this.toggle);
     container.append(button);
     this.container = container;
     this.button = button;
@@ -232,19 +245,39 @@ export class NightControl implements IControl {
   }
 
   onRemove(): void {
+    clearInterval(this.timer);
     this.container?.remove();
     this.container = this.button = this.map = null;
   }
 
-  restore(): void {
-    if (storedNight()) this.set(true);
+  /** Apply the right time of day now, and keep it right every minute. */
+  start(): void {
+    this.tick();
+    clearInterval(this.timer);
+    this.timer = setInterval(this.tick, TICK_MS);
   }
+
+  private readonly tick = () => {
+    const map = this.map;
+    if (!map) return;
+    const phase = phaseAt(new Date());
+    const night = storedChoice(phase) ?? phase === "night";
+    if (night !== this.night) this.set(night);
+    else if (!night) applyDaylight(map); // the sun has moved on
+  };
+
+  private readonly toggle = () => {
+    const phase = phaseAt(new Date());
+    const night = !this.night;
+    // Choosing what the sky would show anyway just goes back to following it.
+    storeChoice(night === (phase === "night") ? null : { night, phase });
+    this.set(night);
+  };
 
   private set(night: boolean) {
     if (!this.map) return;
     this.night = night;
     setNight(this.map, night);
-    storeNight(night);
     this.sync();
   }
 

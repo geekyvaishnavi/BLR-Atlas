@@ -1,11 +1,6 @@
-import type {
-  FillExtrusionLayerSpecification,
-  IControl,
-  LightSpecification,
-  MapLibreMap,
-  SkySpecification,
-} from "maplibre-gl";
+import type { FillExtrusionLayerSpecification, HillshadeLayerSpecification, IControl, MapLibreMap } from "maplibre-gl";
 import { MAX_PITCH, TILT_PITCH } from "./map-config";
+import { HILLSHADE_LAYER, applyDaylight } from "./map-daylight";
 
 export { MAX_PITCH, TILT_PITCH };
 
@@ -186,29 +181,6 @@ function addBuildingImages(map: MapLibreMap): void {
   TOWER_WALLS.forEach((_, i) => add(towerImage(i), dayTowerTile(i)));
 }
 
-/** Daytime sky: blue overhead, fading to a pale haze where it meets the ground. */
-export const SKY: SkySpecification = {
-  "sky-color": "#8fbbe8",
-  "horizon-color": "#e4eef6",
-  "fog-color": "#eef1ef",
-  "sky-horizon-blend": 0.5,
-  "horizon-fog-blend": 0.6,
-  "fog-ground-blend": 0.8,
-  "atmosphere-blend": 0,
-};
-
-/**
- * Late-morning sun from the south-east, fixed to the map: walls facing it are
- * lit, the others fall into shade, and that shading reads as depth.
- * position = [radial, azimuth°, polar°].
- */
-export const SUN: LightSpecification = {
-  anchor: "map",
-  position: [1.5, 150, 40],
-  color: "#fff6e8",
-  intensity: 0.45,
-};
-
 /**
  * Natural colours for the ground, kept pale so the coloured place markers
  * still stand out. Keys are layer ids in the OpenFreeMap Positron style; any
@@ -223,21 +195,67 @@ const GROUND_COLOURS: [layer: string, property: "fill-color" | "line-color" | "b
   ["waterway", "line-color", "#aacde3"],
 ];
 
+/*
+ * The ground's real shape, from open elevation data: Terrain Tiles on AWS
+ * (Mapzen's Terrarium format). Around Bengaluru they come from SRTM and
+ * GMTED2010 (U.S. Geological Survey) and ETOPO1 (NOAA), at about 30 m.
+ * Heights are true to scale, not exaggerated; the shading makes the gentle
+ * valleys of the lake chains and the hills outside the city visible.
+ */
+const DEM_TILES = ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"];
+const DEM_MAX_ZOOM = 12; // ~30 m data: closer zooms would only upscale it
+const TERRAIN_SOURCE = "terrain-dem";
+const HILLSHADE_SOURCE = "hillshade-dem"; // MapLibre draws better with its own copy
+export const TERRAIN_ATTRIBUTION =
+  '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>: SRTM and GMTED2010 courtesy of the U.S. Geological Survey, ETOPO1 NOAA';
+
+const hillshadeLayer: HillshadeLayerSpecification = {
+  id: HILLSHADE_LAYER,
+  type: "hillshade",
+  source: HILLSHADE_SOURCE,
+  paint: {
+    "hillshade-exaggeration": 0.6,
+    "hillshade-illumination-anchor": "map",
+    "hillshade-shadow-color": "rgba(73, 64, 46, 0.55)",
+    "hillshade-highlight-color": "rgba(255, 252, 240, 0.35)",
+    "hillshade-accent-color": "rgba(73, 64, 46, 0.3)",
+  },
+};
+
+function addTerrain(map: MapLibreMap): void {
+  if (map.getSource(TERRAIN_SOURCE)) return;
+  const dem = {
+    type: "raster-dem",
+    tiles: DEM_TILES,
+    encoding: "terrarium",
+    tileSize: 256,
+    maxzoom: DEM_MAX_ZOOM,
+    attribution: TERRAIN_ATTRIBUTION,
+  } as const;
+  map.addSource(TERRAIN_SOURCE, dem);
+  map.addSource(HILLSHADE_SOURCE, dem);
+  // Above parks and water, under roads, buildings and labels.
+  const firstLine = map.getStyle().layers.find((l) => l.type === "line")?.id;
+  map.addLayer(hillshadeLayer, firstLine);
+  map.setTerrain({ source: TERRAIN_SOURCE, exaggeration: 1 });
+}
+
 /**
- * Add the 3D buildings, sun, sky and ground colours. Buildings go under the
- * basemap's first label layer, so street names and our place markers stay on top.
+ * Add the terrain, 3D buildings, ground colours, and the light and sky of
+ * the current time of day. Buildings go under the basemap's first label
+ * layer, so street names and our place markers stay on top.
  */
 export function add3d(map: MapLibreMap): void {
   for (const [layer, property, colour] of GROUND_COLOURS) {
     if (map.getLayer(layer)) map.setPaintProperty(layer, property, colour);
   }
-  map.setLight(SUN);
+  addTerrain(map);
   if (map.getSource("openmaptiles") && !map.getLayer(BUILDING_WALLS_LAYER)) {
     addBuildingImages(map);
     const firstSymbol = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
     for (const layer of [wallsLayer, paintedLayer, roofsLayer]) map.addLayer(layer, firstSymbol);
   }
-  map.setSky(SKY);
+  applyDaylight(map);
 }
 
 /** "3D" toggle, styled like MapLibre's own controls. Tilts the camera, or lays it flat and faces north. */

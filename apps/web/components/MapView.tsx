@@ -268,7 +268,7 @@ export default function MapView({
       if (hover) map.on("movestart", hideTooltip);
       map.on("moveend", reportView);
       map.on("move", () => radiusRef.current && !fixedCentreRef.current && drawCircle());
-      nightControl.restore();
+      nightControl.start();
       setReady(true);
       reportView();
       if (flyIn) {
