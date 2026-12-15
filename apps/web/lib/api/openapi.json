@@ -464,6 +464,66 @@
           }
         }
       }
+    },
+    "/trees": {
+      "get": {
+        "tags": [
+          "trees"
+        ],
+        "summary": "List Trees",
+        "description": "Trees in the box, as points with their height, crown width and form where OSM has them.",
+        "operationId": "list_trees",
+        "parameters": [
+          {
+            "name": "bbox",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "west,south,east,north",
+              "examples": [
+                "77.59,12.97,77.61,12.98"
+              ],
+              "title": "Bbox"
+            },
+            "description": "west,south,east,north"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20000,
+              "minimum": 1,
+              "default": 5000,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreeFeatureCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1481,6 +1541,122 @@
         ],
         "title": "Summary",
         "description": "A few sentences about the place from another source, shown with its credit."
+      },
+      "TreeFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/PointGeometry"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/TreeProperties"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "TreeFeature"
+      },
+      "TreeFeatureCollection": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/TreeFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "True if more trees matched than `limit`."
+          },
+          "licence": {
+            "type": "string",
+            "title": "Licence",
+            "default": "ODbL-1.0"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "default": "© OpenStreetMap contributors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "features",
+          "truncated"
+        ],
+        "title": "TreeFeatureCollection"
+      },
+      "TreeProperties": {
+        "properties": {
+          "height_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height M",
+            "description": "As tagged in OSM; null if not."
+          },
+          "crown_diameter_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crown Diameter M",
+            "description": "As tagged in OSM; null if not."
+          },
+          "form": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "broadleaved",
+                  "needleleaved",
+                  "palm"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form"
+          }
+        },
+        "type": "object",
+        "required": [
+          "height_m",
+          "crown_diameter_m",
+          "form"
+        ],
+        "title": "TreeProperties"
       },
       "ValidationError": {
         "properties": {

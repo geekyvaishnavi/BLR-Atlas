@@ -23,6 +23,7 @@ import {
 import BottomSheet from "./BottomSheet";
 import DetailPanel from "./DetailPanel";
 import { useClockMinutes } from "@/lib/use-clock";
+import { useTrees } from "@/lib/use-trees";
 import MapStatus from "./MapStatus";
 import type { MapViewChange } from "./MapView";
 import MapViewLoader from "./MapViewLoader";
@@ -132,6 +133,7 @@ export default function PlacesMap({ focus = null, onFocusMap }: PlacesMapProps) 
   // "Open now" changes with the clock: refetch every 5 minutes while it's on.
   const minutes = useClockMinutes();
   const openNowRefresh = applied.openNow && minutes !== null ? Math.floor(minutes / 5) : null;
+  const trees = useTrees(view?.bbox ?? null, view?.centre.zoom ?? null);
   const places = usePlaces(view?.bbox ?? null, {
     categories,
     amenities: applied.amenities,
@@ -205,6 +207,7 @@ export default function PlacesMap({ focus = null, onFocusMap }: PlacesMapProps) 
           radiusCentre={radiusCentre}
           userLocation={position}
           places={places.data}
+          trees={trees}
           selectedPlace={selectedPoint}
           focus={focus}
           onViewChange={onViewChange}

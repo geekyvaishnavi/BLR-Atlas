@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.routing import APIRoute
 
-from app.routers import localities, meta, places, search
+from app.routers import localities, meta, places, search, trees
 
 
 def _operation_id(route: APIRoute) -> str:
@@ -42,3 +42,4 @@ app.include_router(places.router)
 app.include_router(search.router)
 app.include_router(localities.router)
 app.include_router(meta.router)
+app.include_router(trees.router)

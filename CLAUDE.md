@@ -23,6 +23,7 @@
 - Localities (from repo root): `uv run --project ingestion python -m ingestion.fetch localities`, then `... ingestion.load localities`
 - Photos (from repo root, after osm and localities): `uv run --project ingestion python -m ingestion.fetch wikimedia`, then `... ingestion.load wikimedia`
 - Wikipedia descriptions (from repo root, after osm): `uv run --project ingestion python -m ingestion.fetch wikipedia`, then `... ingestion.load wikipedia`
+- Trees for the 3D map (from repo root): `uv run --project ingestion python -m ingestion.fetch trees`, then `... ingestion.load trees`
 - After API changes: `cd apps/api && uv run python -m app.openapi_export && cd ../web && npm run gen:api`
 - Run web: `cd apps/web && npm run dev` (http://localhost:3000)
 - Run API: `cd apps/api && uv run uvicorn app.main:app --reload --port 8000`

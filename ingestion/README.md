@@ -410,3 +410,34 @@ uv run --project ingestion python -m ingestion.load wikipedia    # replaces all 
   one transaction, and writes a `data_imports` row (`source = 'wikipedia'`).
 - `ingestion/fixtures/wikipedia/` is a real fetch run (2026-12-15), copied
   unchanged. Wikidata content is CC0; Wikipedia text is CC BY-SA 4.0.
+
+## 14. Trees (OpenStreetMap)
+
+The 3D map draws only the trees mapped in OpenStreetMap
+(`node["natural"="tree"]` in the Bengaluru bbox), each at its mapped position.
+Areas where no trees are mapped show none: the map does not plant any.
+
+**Fields kept.** Position, `height` and `diameter_crown` when tagged in metres
+(height 1–60 m, crown 0.5–40 m; anything else stays null), a form
+(`broadleaved`, `needleleaved`, `palm` or null) and a species name.
+
+- A palm or conifer genus in `genus`/`species`/`taxon` wins over `leaf_type`:
+  on 2026-12-15, 156 trees of palm genera were tagged `leaf_type=broadleaved`.
+- `natural=tree_row` lines are not loaded, because the trees' positions along
+  the row are not mapped.
+- On the map, a tree with no tagged size gets a typical size for its form.
+  This is drawing, like the buildings' colours, not data about that tree.
+
+**Coverage.** On 2026-12-15: 9,020 trees, none skipped. Forms: 221 palm,
+104 needleleaved, 487 broadleaved and 8,208 untagged; 423 have a height and
+20 a crown width.
+
+```bash
+uv run --project ingestion python -m ingestion.fetch trees   # → .cache/trees/<ts>/
+uv run --project ingestion python -m ingestion.load trees    # replaces all trees
+```
+
+- The load replaces every `source = 'osm'` row in `trees` in one transaction,
+  and writes a `data_imports` row (`source = 'osm_trees'`).
+- `ingestion/fixtures/osm_trees.json` holds 5 real elements from that fetch,
+  copied unchanged. OSM data is ODbL 1.0, © OpenStreetMap contributors.

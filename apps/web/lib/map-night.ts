@@ -9,7 +9,6 @@ import {
   BUILDING_PAINTED_LAYER,
   BUILDING_ROOFS_LAYER,
   LOW_RISE_WALLS,
-  ROOFS,
   TOWER_WALLS,
   dayTowerTile,
   dayWallTile,
@@ -20,6 +19,13 @@ import {
 } from "./map-3d";
 import { HILLSHADE_LAYER, applyDaylight, phaseAt, type Phase } from "./map-daylight";
 import { DOT_LAYER, PLACES_SOURCE, categoryColor } from "./map-layers";
+import { TREE_CROWN_LAYER, TREE_TRUNK_LAYER, crownColour } from "./map-trees";
+
+const NIGHT_GREENS = {
+  broadleaved: ["#1d2d22", "#203325", "#1a291f", "#233827"],
+  needleleaved: ["#16251b", "#192a1e", "#142219", "#1c2e21"],
+  palm: ["#24361f", "#283b22", "#21321c", "#2c4026"],
+};
 
 /*
  * Night mode: the same map after dark. The basemap is recoloured in place,
@@ -92,20 +98,20 @@ const DARK_WINDOW = "#161b22";
 
 /** Low-rise at night: about two houses in three have a light on. */
 const nightWallTile = (i: number) =>
-  drawTile(NIGHT_LOW_RISE[i], (ctx) => {
+  drawTile(NIGHT_LOW_RISE[i % NIGHT_LOW_RISE.length], (ctx) => {
     ctx.fillStyle = i % 3 === 0 ? DARK_WINDOW : LAMP;
     ctx.fillRect(11, 10, 10, 11);
   });
 
 /** Towers at night: the floor band lit in parts, like offices with some lights left on. */
 const nightTowerTile = (i: number) =>
-  drawTile(NIGHT_TOWER[i], (ctx) => {
+  drawTile(NIGHT_TOWER[i % NIGHT_TOWER.length], (ctx) => {
     ctx.fillStyle = DARK_WINDOW;
     ctx.fillRect(0, 6, 32, 18);
     ctx.fillStyle = i === 1 ? "#cfe3ff" : LAMP;
     if (i !== 2) ctx.fillRect(0, 6, 15, 18);
     ctx.fillRect(17, 6, 15, 18);
-    ctx.fillStyle = NIGHT_TOWER[i];
+    ctx.fillStyle = NIGHT_TOWER[i % NIGHT_TOWER.length];
     ctx.fillRect(15, 6, 2, 18);
   });
 
@@ -174,13 +180,16 @@ export function setNight(map: MapLibreMap, night: boolean): void {
   if (map.getLayer(BUILDING_PAINTED_LAYER))
     setPaint(map, saved, BUILDING_PAINTED_LAYER, "fill-extrusion-color", pickById(NIGHT_PAINTED, NIGHT_PAINTED.length));
   if (map.getLayer(BUILDING_ROOFS_LAYER))
-    setPaint(map, saved, BUILDING_ROOFS_LAYER, "fill-extrusion-color", pickById(NIGHT_ROOFS, ROOFS.length));
+    setPaint(map, saved, BUILDING_ROOFS_LAYER, "fill-extrusion-color", pickById(NIGHT_ROOFS, NIGHT_ROOFS.length));
   if (map.getLayer(HILLSHADE_LAYER)) {
     setPaint(map, saved, HILLSHADE_LAYER, "hillshade-shadow-color", "rgba(0, 0, 0, 0.6)");
     setPaint(map, saved, HILLSHADE_LAYER, "hillshade-highlight-color", "rgba(120, 140, 190, 0.12)");
     setPaint(map, saved, HILLSHADE_LAYER, "hillshade-accent-color", "rgba(0, 0, 0, 0.3)");
     setPaint(map, saved, HILLSHADE_LAYER, "hillshade-illumination-direction", 220);
   }
+  if (map.getLayer(TREE_CROWN_LAYER))
+    setPaint(map, saved, TREE_CROWN_LAYER, "fill-extrusion-color", crownColour(NIGHT_GREENS));
+  if (map.getLayer(TREE_TRUNK_LAYER)) setPaint(map, saved, TREE_TRUNK_LAYER, "fill-extrusion-color", "#2a241f");
   updateTiles(map, true);
   map.setLight(MOON);
   map.setSky(NIGHT_SKY);

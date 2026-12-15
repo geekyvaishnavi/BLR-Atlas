@@ -1,0 +1,63 @@
+{
+ "note": "5 of the 9,020 natural=tree elements of the 2026-12-15 Overpass run, copied unchanged. © OpenStreetMap contributors, ODbL-1.0.",
+ "elements": [
+  {
+   "type": "node",
+   "id": 387620166,
+   "lat": 13.0559515,
+   "lon": 77.6322969,
+   "tags": {
+    "natural": "tree"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3547303115,
+   "lat": 12.9811614,
+   "lon": 77.636668,
+   "tags": {
+    "diameter_crown": "3",
+    "height": "12",
+    "name": "Nile Tulip",
+    "natural": "tree"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10739574752,
+   "lat": 12.9804223,
+   "lon": 77.5984769,
+   "tags": {
+    "genus": "Pinus",
+    "natural": "tree",
+    "source": "esri/Esri_Community_Trees",
+    "species": "Pinus echinata"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11854384391,
+   "lat": 12.9808852,
+   "lon": 77.5937463,
+   "tags": {
+    "denotation": "avenue",
+    "genus": "Roystonea",
+    "leaf_cycle": "evergreen",
+    "leaf_type": "broadleaved",
+    "natural": "tree",
+    "species": "Roystonea regia",
+    "species:wikidata": "Q1069046"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11924692866,
+   "lat": 12.9705495,
+   "lon": 77.6473026,
+   "tags": {
+    "leaf_type": "palm",
+    "natural": "tree"
+   }
+  }
+ ]
+}

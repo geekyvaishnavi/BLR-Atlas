@@ -4,6 +4,7 @@
     uv run --project ingestion python -m ingestion.load localities
     uv run --project ingestion python -m ingestion.load wikimedia
     uv run --project ingestion python -m ingestion.load wikipedia
+    uv run --project ingestion python -m ingestion.load trees
 
 Upserts on (source, source_id), so re-running adds nothing new. All place and
 amenity changes happen in one transaction; a data_imports row records each run
@@ -33,13 +34,15 @@ from datetime import UTC, datetime
 import psycopg
 
 from ingestion.config import database_url
-from ingestion.sources import osm_localities, wikimedia, wikipedia
+from ingestion.sources import osm_localities, osm_trees, wikimedia, wikipedia
 from ingestion.transform import localities as localities_transform
 from ingestion.transform import osm as osm_transform
+from ingestion.transform import trees as trees_transform
 from ingestion.transform import wikimedia as wikimedia_transform
 from ingestion.transform import wikipedia as wikipedia_transform
 from ingestion.transform.localities import LocalityRecord
 from ingestion.transform.osm import PlaceRecord
+from ingestion.transform.trees import TreesResult
 from ingestion.transform.wikimedia import ImageRecord, ImagesResult
 from ingestion.transform.wikipedia import SummariesResult
 
@@ -552,6 +555,53 @@ def run_wikimedia_import(url: str | None = None) -> ImageStats:
     return _recorded_import("wikimedia", processed, load, url)
 
 
+TREE_COLUMNS = (
+    "source",
+    "source_id",
+    "source_url",
+    "licence",
+    "attribution",
+    "latitude",
+    "longitude",
+    "height_m",
+    "crown_diameter_m",
+    "form",
+    "species",
+)
+
+
+def load_trees(conn: psycopg.Connection, trees: TreesResult, *, loaded_at: datetime) -> int:
+    """Replace every tree from this run's source with the run's trees. Does not commit.
+
+    Trees carry nothing of ours, and nothing refers to them, so a run simply
+    replaces the last one.
+    """
+    sources = {t.source for t in trees.trees}
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_advisory_xact_lock(%s)", (_LOCK_KEY,))
+        for source in sources or {trees_transform.SOURCE}:
+            cur.execute("DELETE FROM trees WHERE source = %s", (source,))
+        columns = _sql_list(TREE_COLUMNS)
+        with cur.copy(f"COPY trees ({columns}, last_updated) FROM STDIN") as copy:
+            for tree in trees.trees:
+                copy.write_row([*(getattr(tree, c) for c in TREE_COLUMNS), loaded_at])
+    return len(trees.trees)
+
+
+def run_trees_import(url: str | None = None) -> int:
+    """Transform the latest cached trees run and load it, recording a data_imports row."""
+    run_dir = osm_trees.latest_complete_run()
+    result = trees_transform.transform_elements(osm_trees.read_run(run_dir))
+    skipped = ", ".join(f"{reason} {n}" for reason, n in sorted(result.skipped.items()))
+    print(f"Run {run_dir.name}: {len(result.trees)} trees; skipped: {skipped or 'none'}")
+
+    def load(conn):
+        added = load_trees(conn, result, loaded_at=datetime.now(UTC))
+        return added, added
+
+    return _recorded_import("osm_trees", len(result.trees), load, url)
+
+
 def run_localities_import(url: str | None = None) -> dict[str, int]:
     """Load the latest cached localities run and reassign places, in one transaction."""
     run_dir = osm_localities.latest_complete_run()
@@ -609,7 +659,7 @@ def run_import(source: str, url: str | None = None) -> LoadStats:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m ingestion.load", description=__doc__)
-    parser.add_argument("source", choices=["osm", "localities", "wikimedia", "wikipedia"])
+    parser.add_argument("source", choices=["osm", "localities", "wikimedia", "wikipedia", "trees"])
     args = parser.parse_args(argv)
     if args.source == "wikimedia":
         try:
@@ -631,6 +681,14 @@ def main(argv: list[str] | None = None) -> int:
                 f"note: {image_stats.places_missing} linked places aren't in the database;"
                 " run `ingestion.load osm` first."
             )
+        return 0
+    if args.source == "trees":
+        try:
+            count = run_trees_import()
+        except (FileNotFoundError, psycopg.OperationalError) as exc:
+            print(f"Load failed: {exc}", file=sys.stderr)
+            return 1
+        print(f"trees: {count}")
         return 0
     if args.source == "wikipedia":
         try:

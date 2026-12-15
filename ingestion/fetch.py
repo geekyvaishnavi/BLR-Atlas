@@ -6,17 +6,18 @@ Usage (from the repo root):
     uv run --project ingestion python -m ingestion.fetch localities
     uv run --project ingestion python -m ingestion.fetch wikimedia   # after osm and localities
     uv run --project ingestion python -m ingestion.fetch wikipedia   # after osm
+    uv run --project ingestion python -m ingestion.fetch trees
 """
 
 import argparse
 import sys
 
-from ingestion.sources import osm, osm_localities, wikimedia, wikipedia
+from ingestion.sources import osm, osm_localities, osm_trees, wikimedia, wikipedia
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m ingestion.fetch", description=__doc__)
-    parser.add_argument("source", choices=["osm", "localities", "wikimedia", "wikipedia"])
+    parser.add_argument("source", choices=["osm", "localities", "wikimedia", "wikipedia", "trees"])
     parser.add_argument(
         "--category",
         action="append",
@@ -31,6 +32,13 @@ def main(argv: list[str] | None = None) -> int:
         try:
             (wikimedia if args.source == "wikimedia" else wikipedia).fetch()
         except (FileNotFoundError, wikimedia.WikimediaError) as exc:
+            print(f"Fetch failed: {exc}", file=sys.stderr)
+            return 1
+        return 0
+    if args.source == "trees":
+        try:
+            osm_trees.fetch()
+        except osm.OverpassError as exc:
             print(f"Fetch failed: {exc}", file=sys.stderr)
             return 1
         return 0

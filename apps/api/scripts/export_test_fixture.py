@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.config import REPO_ROOT
 from app.db import engine
-from app.models import Locality, Place
+from app.models import Locality, Place, Tree
 
 INGESTION_FIXTURE = REPO_ROOT / "ingestion/fixtures/osm_elements.json"
 OUT = REPO_ROOT / "apps/api/tests/fixtures/places.json"
@@ -120,6 +120,13 @@ def main() -> None:
         },
     }
     summaries = {p.source_id: summary_row(p.summary) for p in places if p.summary}
+    with Session(engine) as session:
+        trees = [
+            {c: getattr(t, c) for c in TREE_COLUMNS}
+            for t in session.scalars(
+                select(Tree).where(Tree.source_id.in_(TREE_SOURCE_IDS)).order_by(Tree.source_id)
+            )
+        ]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(
         json.dumps(
@@ -128,6 +135,7 @@ def main() -> None:
                     "Real places loaded from OSM by the ingestion pipeline. Images: real"
                     " records loaded from Wikimedia Commons (ingestion/README.md §12)."
                     " Summaries: real records loaded from Wikipedia (§13)."
+                    " Trees: real records loaded from OSM natural=tree (§14)."
                 ),
                 "licence": "ODbL-1.0",
                 "attribution": "© OpenStreetMap contributors",
@@ -135,6 +143,7 @@ def main() -> None:
                 "localities": locality_rows,
                 "images": images,
                 "summaries": summaries,
+                "trees": trees,
             },
             indent=2,
             ensure_ascii=False,
@@ -157,3 +166,20 @@ SUMMARY_COLUMNS = ("text", "source_url", "licence", "licence_url", "attribution"
 
 def summary_row(summary) -> dict:
     return {c: getattr(summary, c) for c in SUMMARY_COLUMNS}
+
+
+# A royal palm tagged broadleaved, a tree with a tagged height, and an untagged one.
+TREE_SOURCE_IDS = ("node/11854384391", "node/3547303115", "node/387620166")
+TREE_COLUMNS = (
+    "source",
+    "source_id",
+    "source_url",
+    "licence",
+    "attribution",
+    "latitude",
+    "longitude",
+    "height_m",
+    "crown_diameter_m",
+    "form",
+    "species",
+)

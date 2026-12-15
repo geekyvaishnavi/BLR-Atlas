@@ -212,3 +212,25 @@ class SourceInfo(BaseModel):
     attribution: str
     place_count: int
     last_import: ImportInfo | None
+
+
+# --- /trees ------------------------------------------------------------------------
+class TreeProperties(BaseModel):
+    height_m: float | None = Field(description="As tagged in OSM; null if not.")
+    crown_diameter_m: float | None = Field(description="As tagged in OSM; null if not.")
+    form: Literal["broadleaved", "needleleaved", "palm"] | None
+
+
+class TreeFeature(BaseModel):
+    type: Literal["Feature"] = "Feature"
+    id: int
+    geometry: PointGeometry
+    properties: TreeProperties
+
+
+class TreeFeatureCollection(BaseModel):
+    type: Literal["FeatureCollection"] = "FeatureCollection"
+    features: list[TreeFeature]
+    truncated: bool = Field(description="True if more trees matched than `limit`.")
+    licence: str = "ODbL-1.0"
+    attribution: str = "© OpenStreetMap contributors"

@@ -58,7 +58,9 @@ export default function AboutPage() {
             : SRTM and GMTED2010 elevation data courtesy of the U.S. Geological Survey, and ETOPO1 from NOAA,
             at true height. Buildings are drawn from their OpenStreetMap outlines and heights; their colours
             and windows are only there to make the city readable, not a record of real buildings. Light and
-            sky follow where the sun really is over Bengaluru, and the map turns to night after dusk.
+            sky follow where the sun really is over Bengaluru, and the map turns to night after dusk. Trees
+            appear only where a tree is mapped in OpenStreetMap; where no size is tagged, a typical one is
+            drawn.
           </p>
         </section>
 

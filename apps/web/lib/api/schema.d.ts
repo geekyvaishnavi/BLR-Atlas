@@ -157,6 +157,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Trees
+         * @description Trees in the box, as points with their height, crown width and form where OSM has them.
+         */
+        get: operations["list_trees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -573,6 +593,60 @@ export interface components {
              */
             source: string;
         };
+        /** TreeFeature */
+        TreeFeature: {
+            /**
+             * Type
+             * @default Feature
+             * @constant
+             */
+            type: "Feature";
+            /** Id */
+            id: number;
+            geometry: components["schemas"]["PointGeometry"];
+            properties: components["schemas"]["TreeProperties"];
+        };
+        /** TreeFeatureCollection */
+        TreeFeatureCollection: {
+            /**
+             * Type
+             * @default FeatureCollection
+             * @constant
+             */
+            type: "FeatureCollection";
+            /** Features */
+            features: components["schemas"]["TreeFeature"][];
+            /**
+             * Truncated
+             * @description True if more trees matched than `limit`.
+             */
+            truncated: boolean;
+            /**
+             * Licence
+             * @default ODbL-1.0
+             */
+            licence: string;
+            /**
+             * Attribution
+             * @default © OpenStreetMap contributors
+             */
+            attribution: string;
+        };
+        /** TreeProperties */
+        TreeProperties: {
+            /**
+             * Height M
+             * @description As tagged in OSM; null if not.
+             */
+            height_m: number | null;
+            /**
+             * Crown Diameter M
+             * @description As tagged in OSM; null if not.
+             */
+            crown_diameter_m: number | null;
+            /** Form */
+            form: ("broadleaved" | "needleleaved" | "palm") | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -826,6 +900,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceInfo"][];
+                };
+            };
+        };
+    };
+    list_trees: {
+        parameters: {
+            query: {
+                /** @description west,south,east,north */
+                bbox: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreeFeatureCollection"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

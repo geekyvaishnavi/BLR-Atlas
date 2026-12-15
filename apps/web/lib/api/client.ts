@@ -8,6 +8,7 @@ import type {
   PlaceFeatureCollection,
   SearchResults,
   SourceInfo,
+  TreeFeatureCollection,
 } from "./types";
 
 /** Base URL of the read API. Set NEXT_PUBLIC_API_URL in apps/web/.env.local to override. */
@@ -74,6 +75,12 @@ export function fetchPlaces(query: PlacesQuery, signal?: AbortSignal): Promise<P
     params.set("radius", String(Math.round(query.radiusM)));
   }
   return getJson<PlaceFeatureCollection>("/places", params, signal);
+}
+
+/** Trees mapped in OSM within `bbox`, for the 3D map. */
+export function fetchTrees(bbox: BBox, signal?: AbortSignal): Promise<TreeFeatureCollection> {
+  const params = new URLSearchParams({ bbox: bbox.map((n) => n.toFixed(5)).join(","), limit: "20000" });
+  return getJson<TreeFeatureCollection>("/trees", params, signal);
 }
 
 export function fetchPlace(id: number, signal?: AbortSignal): Promise<PlaceDetail> {

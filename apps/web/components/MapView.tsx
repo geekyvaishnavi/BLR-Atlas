@@ -13,12 +13,13 @@ import {
   type PaddingOptions,
 } from "maplibre-gl";
 import type { BBox } from "@/lib/api/client";
-import type { PlaceFeatureCollection } from "@/lib/api/types";
+import type { PlaceFeatureCollection, TreeFeatureCollection } from "@/lib/api/types";
 import { CATEGORIES } from "@/lib/categories";
 import { addMarkerImages } from "@/lib/map-markers";
 import { MAX_PITCH, TiltControl, add3d } from "@/lib/map-3d";
 import { INTRO_DURATION_MS, introStart, takeIntro } from "@/lib/map-intro";
 import { NightControl } from "@/lib/map-night";
+import { TREES_SOURCE, addTrees, treeShapes } from "@/lib/map-trees";
 import type { MapFocus } from "@/lib/map-focus";
 import { DEFAULT_VIEW, type MapViewState } from "@/lib/map-view";
 import {
@@ -76,6 +77,8 @@ export type MapViewProps = {
   /** Your location, drawn as a dot with an accuracy halo. */
   userLocation?: UserPoint | null;
   places?: PlaceFeatureCollection | null;
+  /** OSM trees in view, drawn in 3D when zoomed in. */
+  trees?: TreeFeatureCollection | null;
   /** Drawn as its own pin, whatever the filters or the loaded area. */
   selectedPlace?: SelectedPoint | null;
   /** Move the map here whenever a new focus object arrives. */
@@ -101,6 +104,7 @@ export default function MapView({
   radiusCentre = null,
   userLocation = null,
   places = null,
+  trees = null,
   selectedPlace = null,
   focus = null,
   onViewChange,
@@ -237,6 +241,7 @@ export default function MapView({
 
     map.on("load", () => {
       add3d(map);
+      addTrees(map);
       map.addSource(DISTANCE_SOURCE, distanceSource);
       map.addLayer(distanceFillLayer);
       map.addLayer(distanceLineLayer);
@@ -294,6 +299,12 @@ export default function MapView({
       locateControlRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const source = mapRef.current?.getSource<GeoJSONSource>(TREES_SOURCE);
+    if (!ready || !source || !trees) return;
+    void source.setData(treeShapes(trees));
+  }, [ready, trees]);
 
   useEffect(() => {
     const source = mapRef.current?.getSource<GeoJSONSource>(PLACES_SOURCE);

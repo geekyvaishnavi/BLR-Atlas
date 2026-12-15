@@ -1,5 +1,5 @@
 {
-  "description": "Real places loaded from OSM by the ingestion pipeline. Images: real records from the Wikimedia transform of ingestion/fixtures/wikimedia (Commons metadata). Summaries: real records loaded from Wikipedia (§13).",
+  "description": "Real places loaded from OSM by the ingestion pipeline. Images: real records from the Wikimedia transform of ingestion/fixtures/wikimedia (Commons metadata). Summaries: real records loaded from Wikipedia (§13). Trees: real records loaded from OSM natural=tree (§14).",
   "licence": "ODbL-1.0",
   "attribution": "© OpenStreetMap contributors",
   "places": [
@@ -1158,5 +1158,46 @@
       "attribution": "Wikipedia contributors",
       "source": "wikipedia"
     }
-  }
+  },
+  "trees": [
+    {
+      "source": "osm",
+      "source_id": "node/11854384391",
+      "source_url": "https://www.openstreetmap.org/node/11854384391",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "latitude": 12.9808852,
+      "longitude": 77.5937463,
+      "height_m": null,
+      "crown_diameter_m": null,
+      "form": "palm",
+      "species": "Roystonea regia"
+    },
+    {
+      "source": "osm",
+      "source_id": "node/3547303115",
+      "source_url": "https://www.openstreetmap.org/node/3547303115",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "latitude": 12.9811614,
+      "longitude": 77.636668,
+      "height_m": 12.0,
+      "crown_diameter_m": 3.0,
+      "form": null,
+      "species": null
+    },
+    {
+      "source": "osm",
+      "source_id": "node/387620166",
+      "source_url": "https://www.openstreetmap.org/node/387620166",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "latitude": 13.0559515,
+      "longitude": 77.6322969,
+      "height_m": null,
+      "crown_diameter_m": null,
+      "form": null,
+      "species": null
+    }
+  ]
 }

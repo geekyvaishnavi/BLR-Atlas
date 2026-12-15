@@ -8,6 +8,7 @@ from datetime import datetime
 
 from geoalchemy2 import Geography, WKBElement
 from sqlalchemy import (
+    REAL,
     BigInteger,
     Boolean,
     CheckConstraint,
@@ -286,4 +287,46 @@ class DataImport(Base):
     __table_args__ = (
         CheckConstraint(_in_list("status", IMPORT_STATUSES), name="status_known"),
         Index("ix_data_imports_source_imported_at", "source", "imported_at"),
+    )
+
+
+TREE_FORMS = ("broadleaved", "needleleaved", "palm")
+
+
+class Tree(Base):
+    """A tree mapped in OSM, drawn on the 3D map (ingestion/README.md §14)."""
+
+    __tablename__ = "trees"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    source: Mapped[str] = mapped_column(Text)
+    source_id: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str] = mapped_column(Text)
+    licence: Mapped[str] = mapped_column(Text)
+    attribution: Mapped[str] = mapped_column(Text)
+    latitude: Mapped[float] = mapped_column(Double)
+    longitude: Mapped[float] = mapped_column(Double)
+    location_geometry: Mapped[WKBElement] = mapped_column(
+        Geography("POINT", srid=4326, spatial_index=False),
+        Computed(
+            "(ST_SetSRID(ST_MakePoint(longitude, latitude), 4326))::geography",
+            persisted=True,
+        ),
+    )
+    # As OSM states them; null when not tagged.
+    height_m: Mapped[float | None] = mapped_column(REAL)
+    crown_diameter_m: Mapped[float | None] = mapped_column(REAL)
+    form: Mapped[str | None] = mapped_column(Text)  # broadleaved, needleleaved or palm
+    species: Mapped[str | None] = mapped_column(Text)  # scientific name
+    last_updated: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        UniqueConstraint("source", "source_id"),
+        CheckConstraint(
+            f"latitude BETWEEN {BENGALURU_BBOX.south} AND {BENGALURU_BBOX.north}"
+            f" AND longitude BETWEEN {BENGALURU_BBOX.west} AND {BENGALURU_BBOX.east}",
+            name="within_bengaluru",
+        ),
+        CheckConstraint(_in_list("form", TREE_FORMS), name="form_known"),
+        Index("ix_trees_location_geometry", "location_geometry", postgresql_using="gist"),
     )

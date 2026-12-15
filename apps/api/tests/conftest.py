@@ -70,6 +70,7 @@ def _seed() -> None:
         PlaceAmenity,
         PlaceImage,
         PlaceSummary,
+        Tree,
     )
 
     data = json.loads(FIXTURE.read_text())
@@ -77,7 +78,7 @@ def _seed() -> None:
         conn.execute(
             text(
                 "TRUNCATE places, place_amenities, place_images, place_summaries, localities,"
-                " locality_images,"
+                " locality_images, trees,"
                 " data_imports"
                 " RESTART IDENTITY CASCADE"
             )
@@ -108,6 +109,8 @@ def _seed() -> None:
             )
             for image in images["localities"].get(row["slug"], []):
                 conn.execute(insert(LocalityImage).values(locality_id=locality_id, **image))
+        for tree in data["trees"]:
+            conn.execute(insert(Tree).values(**tree, last_updated=IMPORTED_AT))
         conn.execute(
             insert(DataImport).values(
                 source="osm",
