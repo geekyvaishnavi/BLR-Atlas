@@ -1,12 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { fetchAvailableFilters, fetchLocalities } from "./api/client";
 import type { AvailableFilters, LocalitySummary } from "./api/types";
 import type { CategoryId } from "./categories";
 
+/*
+ * Shared by every component that asks (the filter panel is mounted twice:
+ * desktop card and mobile sheet), so each request is made once. Read through
+ * useSyncExternalStore: while hydrating, React uses the server's view (nothing
+ * loaded), so a part that hydrates after the data arrived still matches the
+ * server HTML, then updates.
+ */
 const filterCache = new Map<string, AvailableFilters>();
 let localitiesCache: LocalitySummary[] | null = null;
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function notify() {
+  for (const listener of listeners) listener();
+}
+
+const serverSnapshot = () => null;
 
 /**
  * Which filters have data for these categories (from /meta/filters), and the
@@ -15,8 +36,8 @@ let localitiesCache: LocalitySummary[] | null = null;
  */
 export function useAvailableFilters(categories: readonly CategoryId[]) {
   const key = categories.join(",");
-  const [fetched, setFetched] = useState<{ key: string; data: AvailableFilters } | null>(null);
-  const [localities, setLocalities] = useState<LocalitySummary[] | null>(localitiesCache);
+  const available = useSyncExternalStore(subscribe, () => filterCache.get(key) ?? null, serverSnapshot);
+  const localities = useSyncExternalStore(subscribe, () => localitiesCache, serverSnapshot);
 
   useEffect(() => {
     if (filterCache.has(key)) return;
@@ -25,7 +46,7 @@ export function useAvailableFilters(categories: readonly CategoryId[]) {
     fetchAvailableFilters(ids, controller.signal)
       .then((data) => {
         filterCache.set(key, data);
-        setFetched({ key, data });
+        notify();
       })
       .catch(() => {
         // Leave filters hidden; the map's own status reports API problems.
@@ -39,12 +60,11 @@ export function useAvailableFilters(categories: readonly CategoryId[]) {
     fetchLocalities(controller.signal)
       .then((data) => {
         localitiesCache = data;
-        setLocalities(data);
+        notify();
       })
       .catch(() => {});
     return () => controller.abort();
   }, []);
 
-  const available = filterCache.get(key) ?? (fetched?.key === key ? fetched.data : null);
   return { available, localities };
 }
