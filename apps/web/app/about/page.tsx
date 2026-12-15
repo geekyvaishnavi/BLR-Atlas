@@ -61,7 +61,8 @@ export default function AboutPage() {
             </a>{" "}
             entry and its chosen image. We never search for photos by name. Each photo shows its author and
             licence and links to its page on Commons. We only use photos in the public domain or under CC BY
-            or CC BY-SA. Most places don&apos;t have a photo yet; adding one on Wikidata or Commons, and the
+            or CC BY-SA. A photo that isn&apos;t of the place (a wrong link, or a close-up of a flower) is
+            left out. Most places don&apos;t have a photo yet; adding one on Wikidata or Commons, and the
             link on OpenStreetMap, brings it here.
           </p>
         </section>

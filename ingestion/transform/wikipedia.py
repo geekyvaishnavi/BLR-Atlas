@@ -22,6 +22,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from ingestion.sources.wikipedia import sitelink_titles
+from ingestion.transform.wikidata import coordinates
 
 SOURCE = "wikipedia"
 LICENCE = "CC BY-SA 4.0"
@@ -98,18 +99,6 @@ def shorten(text: str, limit: int = MAX_CHARS) -> str:
     if ends:
         return kept[: ends[-1]]
     return kept[: limit - 1].rsplit(" ", 1)[0] + "…"
-
-
-def coordinates(entity: Mapping) -> tuple[float, float] | None:
-    """The item's preferred (else first non-deprecated) P625 as (longitude, latitude)."""
-    claims = [c for c in entity.get("claims", {}).get("P625", []) if c.get("rank") != "deprecated"]
-    claims.sort(key=lambda c: c.get("rank") != "preferred")
-    for claim in claims:
-        value = claim.get("mainsnak", {}).get("datavalue", {}).get("value", {})
-        lat, lon = value.get("latitude"), value.get("longitude")
-        if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
-            return float(lon), float(lat)
-    return None
 
 
 def transform_run(responses: Mapping[str, object]) -> SummariesResult:

@@ -334,9 +334,19 @@ photographs") and a cover photo for localities.
 At most 3 photos per place (Wikidata's choice first), 1 per locality. Images
 are hotlinked from `upload.wikimedia.org` at 960 px wide, as Commons allows.
 
+**Photos that aren't of the place are left out.**
+- A wrong `wikidata` link: the load drops a place's photos from a Wikidata
+  item whose coordinates (P625) are more than 10 km from the place
+  (`load.MAX_LINK_DISTANCE_M`, shared with §13). On 2026-12-15 this caught
+  OSM's "Fossilized Tree", linked to a park in Tamil Nadu. A file OSM names
+  directly (`wikimedia_commons=File:…`) doesn't depend on the item and stays.
+- A right link to the wrong picture: `ingestion/hidden_photos.py` lists
+  Commons files never to show, each with why and when it was checked (e.g.
+  Cubbon Park's P18, a hibiscus close-up). Fix the source too where you can.
+
 **Coverage is small.** On 2026-12-15, 42 of ~11,200 loaded places had a
-`wikidata` or `wikimedia_commons` tag. 29 got a photo (1 GFDL-only and 1
-uncredited file were skipped). Of the localities, only Whitefield's item has
+`wikidata` or `wikimedia_commons` tag. 27 got a photo (skipped: 1 GFDL-only,
+1 uncredited, 1 hidden, 1 wrong link). Of the localities, only Whitefield's item has
 an image. Coverage grows as people add P18 on Wikidata, or the tags on OSM.
 
 ```bash

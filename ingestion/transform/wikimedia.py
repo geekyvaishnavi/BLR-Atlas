@@ -18,7 +18,9 @@ from enum import StrEnum
 from html.parser import HTMLParser
 from pathlib import Path
 
+from ingestion.hidden_photos import HIDDEN_PHOTOS
 from ingestion.sources.wikimedia import p18_files
+from ingestion.transform.wikidata import coordinates
 
 SOURCE = "wikimedia_commons"
 MAX_PER_PLACE = 3
@@ -37,6 +39,7 @@ class Skip(StrEnum):
     TOO_SMALL = "too_small"
     LICENCE_NOT_OPEN = "licence_not_open"
     NO_AUTHOR = "no_author"
+    HIDDEN = "hidden"  # on our list of photos that aren't of the place (hidden_photos.py)
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,11 @@ class ImageRecord:
     height: int | None
     position: int
     source: str = SOURCE
+    # For a photo that is a Wikidata item's image: the item's coordinates (P625),
+    # so the load can drop photos of a wrongly linked item. None for files OSM
+    # names directly, and items without coordinates.
+    item_longitude: float | None = None
+    item_latitude: float | None = None
 
 
 @dataclass
@@ -93,10 +101,14 @@ def _meta(info: Mapping, key: str) -> str | None:
     return value.strip() if isinstance(value, str) and value.strip() else None
 
 
-def image_record(page: Mapping | None, position: int) -> ImageRecord | Skip:
+def image_record(
+    page: Mapping | None, position: int, item: tuple[float, float] | None = None
+) -> ImageRecord | Skip:
     """One Commons file (an imageinfo page) → a record, or why it can't be used."""
     if not page or page.get("missing") or not page.get("imageinfo"):
         return Skip.NOT_ON_COMMONS
+    if page.get("title") in HIDDEN_PHOTOS:
+        return Skip.HIDDEN
     info = page["imageinfo"][0]
     if info.get("mime") not in BITMAPS:
         return Skip.NOT_A_PHOTO
@@ -119,15 +131,28 @@ def image_record(page: Mapping | None, position: int) -> ImageRecord | Skip:
         width=info.get("thumbwidth") or info.get("width"),
         height=info.get("thumbheight") or info.get("height"),
         position=position,
+        item_longitude=item[0] if item else None,
+        item_latitude=item[1] if item else None,
     )
 
 
-def _images(titles: list[str], pages: Mapping[str, Mapping], result: ImagesResult, limit: int):
+def _images(
+    titles: list[str],
+    pages: Mapping[str, Mapping],
+    result: ImagesResult,
+    limit: int,
+    *,
+    item: tuple[float, float] | None = None,
+    direct: str | None = None,
+):
+    """Records for `titles` (Wikidata's P18 files, then `direct`, a file OSM names)."""
     records: list[ImageRecord] = []
     for title in dict.fromkeys(titles):  # same file from Wikidata and the File: tag: once
         if len(records) == limit:
             break
-        outcome = image_record(pages.get(title), len(records))
+        # OSM naming the file itself is enough; only item photos depend on the item.
+        where = None if title == direct else item
+        outcome = image_record(pages.get(title), len(records), where)
         if isinstance(outcome, Skip):
             result.skipped[outcome] += 1
         else:
@@ -154,8 +179,16 @@ def transform_run(responses: Mapping[str, object]) -> ImagesResult:
 
     result = ImagesResult()
     for source_id, link in links["places"].items():
-        titles = [*p18.get(link.get("wikidata", ""), []), link.get("wikimedia_commons")]
-        records = _images([t for t in titles if t], pages, result, MAX_PER_PLACE)
+        qid = link.get("wikidata", "")
+        titles = [*p18.get(qid, []), link.get("wikimedia_commons")]
+        records = _images(
+            [t for t in titles if t],
+            pages,
+            result,
+            MAX_PER_PLACE,
+            item=coordinates(entities.get(qid, {})),
+            direct=link.get("wikimedia_commons"),
+        )
         if records:
             result.places[source_id] = records
     for slug, link in links["localities"].items():

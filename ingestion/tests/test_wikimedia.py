@@ -17,6 +17,7 @@ import psycopg
 import pytest
 
 from ingestion.config import database_url
+from ingestion.hidden_photos import HIDDEN_PHOTOS
 from ingestion.load import load_images, load_localities, load_places
 from ingestion.localities import LOCALITIES
 from ingestion.sources import wikimedia
@@ -32,6 +33,9 @@ HESARAGHATTA = "way/41662659"  # OSM wikidata=Q5745519, whose P18 is BangaloreLa
 BANGALORE_LAKE = "File:BangaloreLake.jpg"
 VIDHANA_SOUDHA = "File:Vidhana Soudha 2012.jpg"  # GFDL 1.2 only
 GARUDA_MALL = "File:Bangalore garuda mall.jpg"  # CC BY-SA 2.5, no author stated
+CUBBON_PARK = "way/22895320"
+HIBISCUS = "File:Cubbon Park flower show 2026, Bengaluru (104).jpg"
+FOSSIL_TREE = "way/712309876"  # OSM links Q6972778, a park in Tamil Nadu
 
 
 @pytest.fixture(scope="module")
@@ -98,7 +102,7 @@ def test_wikidata_image_becomes_a_credited_record(result):
 
 def test_every_record_is_open_and_credited(result):
     records = [r for rs in [*result.places.values(), *result.localities.values()] for r in rs]
-    assert len(records) == 30
+    assert len(records) == 29
     for r in records:
         assert r.source_url.startswith("https://commons.wikimedia.org/wiki/File:")
         assert r.licence.startswith(("CC BY", "Public domain", "CC0")), r.licence
@@ -107,9 +111,35 @@ def test_every_record_is_open_and_credited(result):
 
 
 def test_unusable_files_are_skipped_and_counted(result):
-    assert result.skipped == {transform.Skip.LICENCE_NOT_OPEN: 1, transform.Skip.NO_AUTHOR: 1}
+    assert result.skipped == {
+        transform.Skip.LICENCE_NOT_OPEN: 1,
+        transform.Skip.NO_AUTHOR: 1,
+        transform.Skip.HIDDEN: 1,
+    }
     urls = {r.source_url for rs in result.places.values() for r in rs}
     assert not any("Vidhana_Soudha_2012" in u or "garuda_mall" in u for u in urls)
+
+
+def test_hidden_photo_is_left_out(result):
+    # Cubbon Park's P18 is a hibiscus close-up (hidden_photos.py); it has no other photo.
+    assert CUBBON_PARK not in result.places
+    assert HIBISCUS in HIDDEN_PHOTOS
+
+
+def test_item_photos_carry_the_items_coordinates(result):
+    (fossil,) = result.places[FOSSIL_TREE]
+    # Wikidata places Q6972778 in Tamil Nadu: the load drops it as too far.
+    assert (fossil.item_longitude, fossil.item_latitude) == (79.6516, 12.0261)
+
+
+def test_files_osm_names_directly_carry_no_item(result):
+    direct = [
+        r
+        for source_id, link in json.loads((RUN / "links.json").read_text())["places"].items()
+        if "wikimedia_commons" in link and "wikidata" not in link
+        for r in result.places.get(source_id, [])
+    ]
+    assert direct and all(r.item_longitude is None for r in direct)
 
 
 def test_locality_gets_one_cover_photo(result):
@@ -245,7 +275,31 @@ def test_load_attaches_photos_and_replaces_on_reload(conn, result):
             "https://commons.wikimedia.org/wiki/File:BangaloreLake.jpg",
         )
     ]
+    assert stats.too_far == 0
     again = load_images(conn, result, place_source="pytest")
     assert again.place_images == 2
     total = "SELECT count(*) FROM place_images i JOIN places p ON p.id = i.place_id"
     assert conn.execute(total + " WHERE p.source = 'pytest'").fetchone()[0] == 2
+
+
+@pytest.mark.db
+def test_load_drops_photos_of_a_far_away_item(conn, result):
+    from dataclasses import replace
+
+    from ingestion.tests.test_load import fixture_places
+
+    load_places(conn, fixture_places())
+    # Hesaraghatta's real photo record, but with the Tamil Nadu item's (real) coordinates.
+    (fossil,) = result.places[FOSSIL_TREE]
+    (lake,) = result.places[HESARAGHATTA]
+    wrong = transform.ImagesResult(
+        places={
+            HESARAGHATTA: [
+                replace(
+                    lake, item_longitude=fossil.item_longitude, item_latitude=fossil.item_latitude
+                )
+            ]
+        }
+    )
+    stats = load_images(conn, wrong, place_source="pytest")
+    assert (stats.place_images, stats.too_far) == (0, 1)

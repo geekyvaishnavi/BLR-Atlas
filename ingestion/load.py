@@ -313,6 +313,19 @@ class ImageStats:
     place_images: int
     locality_images: int
     places_missing: int  # linked in the run but not in the database (load osm first)
+    too_far: int = 0  # photos of a linked item far from the place: a wrong link
+
+
+# A Wikidata item further than this from the place it's linked from is taken
+# to be a wrong link (e.g. a same-named place elsewhere). Generous, because an
+# item's coordinates may be a big park's centre or a rough estimate.
+MAX_LINK_DISTANCE_M = 10_000
+# SQL: the staged row's Wikidata item (s.item_*) is within MAX_LINK_DISTANCE_M of place p.
+_NEAR_PLACE = """ST_DWithin(
+    p.location_geometry,
+    ST_SetSRID(ST_MakePoint(s.item_longitude, s.item_latitude), 4326)::geography,
+    %(max_m)s
+)"""
 
 
 def load_images(
@@ -346,15 +359,18 @@ def load_images(
             CREATE TEMP TABLE stage_images (
                 owner text, image_url text, source_url text, licence text, licence_url text,
                 attribution text, source text, width integer, height integer, position smallint,
-                kind text
+                kind text, item_longitude float8, item_latitude float8
             ) ON COMMIT DROP;
             """
         )
-        with cur.copy(f"COPY stage_images (owner, {columns}, kind) FROM STDIN") as copy:
+        copy_sql = (
+            f"COPY stage_images (owner, {columns}, kind, item_longitude, item_latitude) FROM STDIN"
+        )
+        with cur.copy(copy_sql) as copy:
             for kind, by_owner in (("place", images.places), ("locality", images.localities)):
                 for owner, records in by_owner.items():
-                    for row in rows(owner, records):
-                        copy.write_row([*row, kind])
+                    for record, row in zip(records, rows(owner, records), strict=True):
+                        copy.write_row([*row, kind, record.item_longitude, record.item_latitude])
 
         cur.execute("DELETE FROM place_images WHERE source = %s", (source,))
         cur.execute("DELETE FROM locality_images WHERE source = %s", (source,))
@@ -364,12 +380,21 @@ def load_images(
             SELECT p.id, {_sql_list(IMAGE_COLUMNS, "s.")}
             FROM stage_images s
             JOIN places p ON p.source = %(place_source)s AND p.source_id = s.owner
-            WHERE s.kind = 'place'
+            WHERE s.kind = 'place' AND (s.item_longitude IS NULL OR {_NEAR_PLACE})
             ON CONFLICT (place_id, image_url) DO NOTHING
             """,
-            {"place_source": place_source},
+            {"place_source": place_source, "max_m": MAX_LINK_DISTANCE_M},
         )
         place_images = cur.rowcount
+        cur.execute(
+            f"""
+            SELECT count(*) FROM stage_images s
+            JOIN places p ON p.source = %(place_source)s AND p.source_id = s.owner
+            WHERE s.kind = 'place' AND s.item_longitude IS NOT NULL AND NOT {_NEAR_PLACE}
+            """,
+            {"place_source": place_source, "max_m": MAX_LINK_DISTANCE_M},
+        )
+        (too_far,) = cur.fetchone()
         cur.execute(
             f"""
             INSERT INTO locality_images (locality_id, {columns})
@@ -390,13 +415,7 @@ def load_images(
             {"place_source": place_source},
         )
         (places_missing,) = cur.fetchone()
-    return ImageStats(place_images, locality_images, places_missing)
-
-
-# A Wikidata item further than this from the place it's linked from is taken
-# to be a wrong link (e.g. a same-named place elsewhere). Generous, because an
-# item's coordinates may be a big park's centre or a rough estimate.
-MAX_LINK_DISTANCE_M = 10_000
+    return ImageStats(place_images, locality_images, places_missing, too_far)
 
 
 @dataclass(frozen=True)
@@ -428,14 +447,9 @@ def load_summaries(
                 copy.write_row([owner, *(getattr(r, c) for c in SUMMARY_STAGE[1:])])
         cur.execute("DROP TABLE IF EXISTS pg_temp.stage_matched")
         cur.execute(
-            """
+            f"""
             CREATE TEMP TABLE stage_matched ON COMMIT DROP AS
-            SELECT p.id AS place_id, s.*,
-                   s.item_longitude IS NULL OR ST_DWithin(
-                       p.location_geometry,
-                       ST_SetSRID(ST_MakePoint(s.item_longitude, s.item_latitude), 4326)::geography,
-                       %(max_m)s
-                   ) AS near
+            SELECT p.id AS place_id, s.*, s.item_longitude IS NULL OR {_NEAR_PLACE} AS near
             FROM stage_summaries s
             JOIN places p ON p.source = %(place_source)s AND p.source_id = s.owner
             """,
@@ -607,6 +621,11 @@ def main(argv: list[str] | None = None) -> int:
             f"photos: {image_stats.place_images} on places,"
             f" {image_stats.locality_images} on localities"
         )
+        if image_stats.too_far:
+            print(
+                f"skipped {image_stats.too_far}: the linked Wikidata item is over"
+                f" {MAX_LINK_DISTANCE_M // 1000} km from the place, so the OSM link looks wrong"
+            )
         if image_stats.places_missing:
             print(
                 f"note: {image_stats.places_missing} linked places aren't in the database;"
