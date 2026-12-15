@@ -164,6 +164,20 @@ def place_named(client, name: str) -> int:
     )
 
 
+def test_detail_returns_wikipedia_summary_with_credit(client, fixture_places):
+    body = client.get(f"/places/{place_named(client, 'Lalbagh Botanical Gardens')}").json()
+    summary = body["summary"]
+    assert summary["text"].startswith("Lalbagh Botanical Garden, or simply Lalbagh")
+    assert summary["source_url"] == "https://en.wikipedia.org/wiki/Lal_Bagh"
+    assert summary["licence"] == "CC BY-SA 4.0"
+    assert summary["attribution"] == "Wikipedia contributors"
+
+
+def test_detail_summary_is_null_without_one(client, fixture_places):
+    body = client.get(f"/places/{place_named(client, 'Pizza Hut')}").json()
+    assert body["summary"] is None
+
+
 def test_detail_returns_photos_with_credit(client, fixture_places):
     p = by_source_id(fixture_places, "way/41662659")  # Hesaraghatta Lake
     place_id = next(

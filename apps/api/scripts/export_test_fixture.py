@@ -73,7 +73,11 @@ def main() -> None:
         places = session.scalars(
             select(Place)
             .where(Place.source == "osm", Place.source_id.in_(source_ids))
-            .options(selectinload(Place.amenities), selectinload(Place.images))
+            .options(
+                selectinload(Place.amenities),
+                selectinload(Place.images),
+                selectinload(Place.summary),
+            )
             .order_by(Place.source_id)
         ).all()
         localities = session.execute(
@@ -115,6 +119,7 @@ def main() -> None:
             if row.Locality.images
         },
     }
+    summaries = {p.source_id: summary_row(p.summary) for p in places if p.summary}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(
         json.dumps(
@@ -122,12 +127,14 @@ def main() -> None:
                 "description": (
                     "Real places loaded from OSM by the ingestion pipeline. Images: real"
                     " records loaded from Wikimedia Commons (ingestion/README.md §12)."
+                    " Summaries: real records loaded from Wikipedia (§13)."
                 ),
                 "licence": "ODbL-1.0",
                 "attribution": "© OpenStreetMap contributors",
                 "places": rows,
                 "localities": locality_rows,
                 "images": images,
+                "summaries": summaries,
             },
             indent=2,
             ensure_ascii=False,
@@ -143,3 +150,10 @@ def image_row(image) -> dict:
 
 if __name__ == "__main__":
     main()
+
+
+SUMMARY_COLUMNS = ("text", "source_url", "licence", "licence_url", "attribution", "source")
+
+
+def summary_row(summary) -> dict:
+    return {c: getattr(summary, c) for c in SUMMARY_COLUMNS}

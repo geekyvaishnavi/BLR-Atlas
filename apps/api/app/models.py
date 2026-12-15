@@ -115,6 +115,9 @@ class Place(Base):
         passive_deletes=True,
         order_by="PlaceImage.position",
     )
+    summary: Mapped["PlaceSummary | None"] = relationship(
+        back_populates="place", cascade="all, delete-orphan", passive_deletes=True
+    )
 
     __table_args__ = (
         UniqueConstraint("source", "source_id"),
@@ -188,6 +191,23 @@ class PlaceImage(ImageColumns, Base):
     place: Mapped[Place] = relationship(back_populates="images")
 
     __table_args__ = (UniqueConstraint("place_id", "image_url"),)
+
+
+class PlaceSummary(Base):
+    """The opening of the place's Wikipedia article (ingestion/README.md §13)."""
+
+    __tablename__ = "place_summaries"
+
+    place_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("places.id", ondelete="CASCADE"), primary_key=True
+    )
+    text: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str] = mapped_column(Text)  # the article
+    licence: Mapped[str] = mapped_column(Text)  # "CC BY-SA 4.0"
+    licence_url: Mapped[str] = mapped_column(Text)
+    attribution: Mapped[str] = mapped_column(Text)  # "Wikipedia contributors"
+    source: Mapped[str] = mapped_column(Text)  # "wikipedia"
+    place: Mapped[Place] = relationship(back_populates="summary")
 
 
 class Locality(Base):

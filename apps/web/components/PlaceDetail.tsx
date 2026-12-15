@@ -22,6 +22,7 @@ import type { PlaceDetailState } from "@/lib/use-place-detail";
 import Icon, { type IconName } from "./Icon";
 import OpenNow from "./OpenNow";
 import Photo from "./Photo";
+import PlaceSummary from "./PlaceSummary";
 import ShareButton from "./ShareButton";
 
 type PlaceDetailProps = {
@@ -194,6 +195,7 @@ function PlaceDetailBody({ place }: { place: Place }) {
       </div>
 
       {place.description && <p className="text-[15px] leading-relaxed text-zinc-700">{place.description}</p>}
+      {place.summary && <PlaceSummary summary={place.summary} />}
 
       {hasInfo && (
         <dl className="divide-y divide-zinc-100 rounded-xl ring-1 ring-zinc-200/80">

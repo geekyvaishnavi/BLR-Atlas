@@ -1,0 +1,17 @@
+{
+  "source": "wikipedia",
+  "fetched_at": "2026-12-15T10:05:02.040662+00:00",
+  "finished_at": "2026-12-15T10:05:08.065942+00:00",
+  "osm_run": "20261214T173437Z",
+  "files": [
+    "links.json",
+    "wikidata-0.json",
+    "extracts-0.json",
+    "extracts-1.json"
+  ],
+  "counts": {
+    "places": 40,
+    "wikidata_items": 40,
+    "articles": 37
+  }
+}

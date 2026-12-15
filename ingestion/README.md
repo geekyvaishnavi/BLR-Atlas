@@ -357,3 +357,46 @@ uv run --project ingestion python -m ingestion.load wikimedia    # replaces all 
 - `ingestion/fixtures/wikimedia/` is a real fetch run (2026-12-15), copied
   unchanged. Wikidata content is CC0; Commons file metadata is from each
   file's description page.
+
+## 13. Descriptions (Wikipedia)
+
+Added 2026-12-15. A few sentences about well-known places (PRODUCT.md §5.5
+"description"), from English Wikipedia.
+
+**Only links OSM states.** A place's `wikidata=Q…` tag → that item's own
+English Wikipedia article (its `enwiki` sitelink). Nothing is searched for by
+name, and OSM's `wikipedia=` tag isn't needed (the item names the article).
+
+**What's kept.** The opening of the article's introduction: whole paragraphs
+up to 600 characters, else the first paragraph cut at a sentence end. The text
+is only tidied (gaps left where references or pronunciations were stripped),
+never rewritten. Each summary keeps `source_url` (the article), licence
+CC BY-SA 4.0 and attribution "Wikipedia contributors"; the UI always shows
+them with a link (`components/PlaceSummary.tsx`).
+
+**Wrong links are caught, not shown.** Checked 2026-12-15:
+- OSM's "Fossilized Tree" (`way/712309876`) links to the National Fossil Wood
+  Park in Tamil Nadu. The load drops a summary when the Wikidata item's
+  coordinates (P625) are more than 10 km from the place.
+- Lumbini Gardens' article now redirects into "List of tourist attractions in
+  Bengaluru". Redirected articles are skipped: the text isn't about the place.
+- An item with no coordinates is kept only if its introduction names
+  Bengaluru or Bangalore (4 on 2026-12-15, all correct).
+- Also skipped: no English article, missing pages, disambiguation pages.
+
+**Coverage.** On 2026-12-15, 40 loaded places had a `wikidata` tag; 37 items
+have an English article; 35 summaries were loaded (1 redirect, 1 too far).
+
+```bash
+# After `fetch osm`; then `load osm` before the load.
+uv run --project ingestion python -m ingestion.fetch wikipedia   # → .cache/wikipedia/<ts>/
+uv run --project ingestion python -m ingestion.load wikipedia    # replaces all summaries
+```
+
+- The fetch records the links it followed (`links.json`), then the raw
+  Wikidata (sitelinks and claims) and Wikipedia (`prop=extracts`, intro, plain
+  text) responses, with the same etiquette as the photo fetch.
+- The load replaces every `source = 'wikipedia'` row in `place_summaries` in
+  one transaction, and writes a `data_imports` row (`source = 'wikipedia'`).
+- `ingestion/fixtures/wikipedia/` is a real fetch run (2026-12-15), copied
+  unchanged. Wikidata content is CC0; Wikipedia text is CC BY-SA 4.0.

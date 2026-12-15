@@ -3,6 +3,7 @@
     uv run --project ingestion python -m ingestion.load osm
     uv run --project ingestion python -m ingestion.load localities
     uv run --project ingestion python -m ingestion.load wikimedia
+    uv run --project ingestion python -m ingestion.load wikipedia
 
 Upserts on (source, source_id), so re-running adds nothing new. All place and
 amenity changes happen in one transaction; a data_imports row records each run
@@ -32,13 +33,15 @@ from datetime import UTC, datetime
 import psycopg
 
 from ingestion.config import database_url
-from ingestion.sources import osm_localities, wikimedia
+from ingestion.sources import osm_localities, wikimedia, wikipedia
 from ingestion.transform import localities as localities_transform
 from ingestion.transform import osm as osm_transform
 from ingestion.transform import wikimedia as wikimedia_transform
+from ingestion.transform import wikipedia as wikipedia_transform
 from ingestion.transform.localities import LocalityRecord
 from ingestion.transform.osm import PlaceRecord
 from ingestion.transform.wikimedia import ImageRecord, ImagesResult
+from ingestion.transform.wikipedia import SummariesResult
 
 # Columns compared to decide whether a place's content changed. Excludes
 # locality (assign_localities owns it) and last_updated (bumped on every run).
@@ -390,25 +393,96 @@ def load_images(
     return ImageStats(place_images, locality_images, places_missing)
 
 
-def run_wikimedia_import(url: str | None = None) -> ImageStats:
-    """Transform the latest cached Wikimedia run and load it, recording a data_imports row."""
-    run_dir = wikimedia.latest_complete_run()
-    result = wikimedia_transform.transform_run(wikimedia_transform.read_run(run_dir))
-    skipped = ", ".join(f"{reason} {n}" for reason, n in sorted(result.skipped.items()))
-    print(
-        f"Run {run_dir.name}: photos for {len(result.places)} places and"
-        f" {len(result.localities)} localities; skipped: {skipped or 'none'}"
-    )
-    processed = sum(len(v) for v in [*result.places.values(), *result.localities.values()])
+# A Wikidata item further than this from the place it's linked from is taken
+# to be a wrong link (e.g. a same-named place elsewhere). Generous, because an
+# item's coordinates may be a big park's centre or a rough estimate.
+MAX_LINK_DISTANCE_M = 10_000
+
+
+@dataclass(frozen=True)
+class SummaryStats:
+    summaries: int
+    too_far: int  # the linked item is far from the place: a wrong link
+    places_missing: int
+
+
+def load_summaries(
+    conn: psycopg.Connection, summaries: SummariesResult, *, place_source: str = "osm"
+) -> SummaryStats:
+    """Replace every summary from Wikipedia with this run's. Does not commit."""
+    if {r.source for r in summaries.places.values()} - {wikipedia_transform.SOURCE}:
+        raise ValueError("unexpected summary sources")
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_advisory_xact_lock(%s)", (_LOCK_KEY,))
+        cur.execute(
+            """
+            DROP TABLE IF EXISTS pg_temp.stage_summaries;
+            CREATE TEMP TABLE stage_summaries (
+                owner text, text text, source_url text, licence text, licence_url text,
+                attribution text, source text, item_longitude float8, item_latitude float8
+            ) ON COMMIT DROP;
+            """
+        )
+        with cur.copy(f"COPY stage_summaries ({_sql_list(SUMMARY_STAGE)}) FROM STDIN") as copy:
+            for owner, r in summaries.places.items():
+                copy.write_row([owner, *(getattr(r, c) for c in SUMMARY_STAGE[1:])])
+        cur.execute("DROP TABLE IF EXISTS pg_temp.stage_matched")
+        cur.execute(
+            """
+            CREATE TEMP TABLE stage_matched ON COMMIT DROP AS
+            SELECT p.id AS place_id, s.*,
+                   s.item_longitude IS NULL OR ST_DWithin(
+                       p.location_geometry,
+                       ST_SetSRID(ST_MakePoint(s.item_longitude, s.item_latitude), 4326)::geography,
+                       %(max_m)s
+                   ) AS near
+            FROM stage_summaries s
+            JOIN places p ON p.source = %(place_source)s AND p.source_id = s.owner
+            """,
+            {"place_source": place_source, "max_m": MAX_LINK_DISTANCE_M},
+        )
+        cur.execute("DELETE FROM place_summaries WHERE source = %s", (wikipedia_transform.SOURCE,))
+        cur.execute(
+            """
+            INSERT INTO place_summaries
+                (place_id, text, source_url, licence, licence_url, attribution, source)
+            SELECT place_id, text, source_url, licence, licence_url, attribution, source
+            FROM stage_matched WHERE near
+            ON CONFLICT (place_id) DO NOTHING
+            """
+        )
+        added = cur.rowcount
+        cur.execute("SELECT count(*) FROM stage_matched WHERE NOT near")
+        (too_far,) = cur.fetchone()
+        cur.execute("SELECT (SELECT count(*) FROM stage_summaries) - count(*) FROM stage_matched")
+        (missing,) = cur.fetchone()
+    return SummaryStats(added, too_far, missing)
+
+
+SUMMARY_STAGE = (
+    "owner",
+    "text",
+    "source_url",
+    "licence",
+    "licence_url",
+    "attribution",
+    "source",
+    "item_longitude",
+    "item_latitude",
+)
+
+
+def _recorded_import(source: str, processed: int, load, url: str | None):
+    """Run `load(conn)` in a transaction, with a data_imports row recording how it went."""
     with psycopg.connect(url or database_url(), autocommit=True) as conn:
         with conn.transaction():
             (import_id,) = conn.execute(
                 "INSERT INTO data_imports (source, imported_at) VALUES (%s, now()) RETURNING id",
-                ("wikimedia",),
+                (source,),
             ).fetchone()
         try:
             with conn.transaction():
-                stats = load_images(conn, result)
+                stats, added = load(conn)
                 conn.execute(
                     """
                     UPDATE data_imports
@@ -416,7 +490,7 @@ def run_wikimedia_import(url: str | None = None) -> ImageStats:
                         records_added = %s
                     WHERE id = %s
                     """,
-                    (processed, stats.place_images + stats.locality_images, import_id),
+                    (processed, added, import_id),
                 )
         except Exception as exc:
             with conn.transaction():
@@ -427,6 +501,41 @@ def run_wikimedia_import(url: str | None = None) -> ImageStats:
                 )
             raise
     return stats
+
+
+def run_wikipedia_import(url: str | None = None) -> SummaryStats:
+    """Transform the latest cached Wikipedia run and load it, recording a data_imports row."""
+    run_dir = wikipedia.latest_complete_run()
+    result = wikipedia_transform.transform_run(wikipedia_transform.read_run(run_dir))
+    skipped = ", ".join(f"{reason} {n}" for reason, n in sorted(result.skipped.items()))
+    print(
+        f"Run {run_dir.name}: summaries for {len(result.places)} places;"
+        f" skipped: {skipped or 'none'}"
+    )
+
+    def load(conn):
+        stats = load_summaries(conn, result)
+        return stats, stats.summaries
+
+    return _recorded_import("wikipedia", len(result.places), load, url)
+
+
+def run_wikimedia_import(url: str | None = None) -> ImageStats:
+    """Transform the latest cached Wikimedia run and load it, recording a data_imports row."""
+    run_dir = wikimedia.latest_complete_run()
+    result = wikimedia_transform.transform_run(wikimedia_transform.read_run(run_dir))
+    skipped = ", ".join(f"{reason} {n}" for reason, n in sorted(result.skipped.items()))
+    print(
+        f"Run {run_dir.name}: photos for {len(result.places)} places and"
+        f" {len(result.localities)} localities; skipped: {skipped or 'none'}"
+    )
+    processed = sum(len(v) for v in [*result.places.values(), *result.localities.values()])
+
+    def load(conn):
+        stats = load_images(conn, result)
+        return stats, stats.place_images + stats.locality_images
+
+    return _recorded_import("wikimedia", processed, load, url)
 
 
 def run_localities_import(url: str | None = None) -> dict[str, int]:
@@ -486,7 +595,7 @@ def run_import(source: str, url: str | None = None) -> LoadStats:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m ingestion.load", description=__doc__)
-    parser.add_argument("source", choices=["osm", "localities", "wikimedia"])
+    parser.add_argument("source", choices=["osm", "localities", "wikimedia", "wikipedia"])
     args = parser.parse_args(argv)
     if args.source == "wikimedia":
         try:
@@ -501,6 +610,24 @@ def main(argv: list[str] | None = None) -> int:
         if image_stats.places_missing:
             print(
                 f"note: {image_stats.places_missing} linked places aren't in the database;"
+                " run `ingestion.load osm` first."
+            )
+        return 0
+    if args.source == "wikipedia":
+        try:
+            summary_stats = run_wikipedia_import()
+        except (FileNotFoundError, psycopg.OperationalError) as exc:
+            print(f"Load failed: {exc}", file=sys.stderr)
+            return 1
+        print(f"summaries: {summary_stats.summaries} places")
+        if summary_stats.too_far:
+            print(
+                f"skipped {summary_stats.too_far}: the linked Wikidata item is over"
+                f" {MAX_LINK_DISTANCE_M // 1000} km from the place, so the OSM link looks wrong"
+            )
+        if summary_stats.places_missing:
+            print(
+                f"note: {summary_stats.places_missing} linked places aren't in the database;"
                 " run `ingestion.load osm` first."
             )
         return 0

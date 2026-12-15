@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.catalog import CATEGORY_LABELS, CUISINE_AMENITY, FILTERS_BY_KEY
 from app.db import get_session
 from app.images import image_out
-from app.models import CATEGORY_IDS, Locality, Place, PlaceAmenity
+from app.models import CATEGORY_IDS, Locality, Place, PlaceAmenity, PlaceSummary
 from app.opening_hours import is_open, now, parse
 from app.params import csv_list, parse_bbox, parse_point
 from app.schemas import (
@@ -21,6 +21,7 @@ from app.schemas import (
     PlaceFeatureCollection,
     PlaceFeatureProperties,
     PointGeometry,
+    Summary,
 )
 
 router = APIRouter(prefix="/places", tags=["places"])
@@ -131,7 +132,11 @@ def get_place(place_id: int, session: Annotated[Session, Depends(get_session)]) 
     place = session.scalar(
         select(Place)
         .where(Place.id == place_id)
-        .options(selectinload(Place.amenities), selectinload(Place.images))
+        .options(
+            selectinload(Place.amenities),
+            selectinload(Place.images),
+            selectinload(Place.summary),
+        )
     )
     if place is None:
         raise HTTPException(404, "Place not found")
@@ -155,6 +160,7 @@ def get_place(place_id: int, session: Annotated[Session, Depends(get_session)]) 
             for a in sorted(place.amenities, key=lambda a: (a.amenity, a.value))
         ],
         images=[image_out(i) for i in place.images],
+        summary=_summary(place.summary),
         source=place.source,
         source_id=place.source_id,
         source_url=place.source_url,
@@ -169,3 +175,16 @@ def _weekly_hours(opening_hours: str | None) -> list[HoursInterval] | None:
     if schedule is None:
         return None
     return [HoursInterval(day=i.day, opens=i.opens, closes=i.closes) for i in schedule]
+
+
+def _summary(row: PlaceSummary | None) -> Summary | None:
+    if row is None:
+        return None
+    return Summary(
+        text=row.text,
+        source_url=row.source_url,
+        licence=row.licence,
+        licence_url=row.licence_url,
+        attribution=row.attribution,
+        source=row.source,
+    )

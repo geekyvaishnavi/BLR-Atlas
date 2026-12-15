@@ -433,6 +433,8 @@ export interface components {
              * @description Wikidata's chosen image first.
              */
             images: components["schemas"]["Image"][];
+            /** @description From the Wikipedia article OSM links to (via Wikidata), when there is one. */
+            summary: components["schemas"]["Summary"] | null;
             /** Source */
             source: string;
             /** Source Id */
@@ -543,6 +545,33 @@ export interface components {
             /** Place Count */
             place_count: number;
             last_import: components["schemas"]["ImportInfo"] | null;
+        };
+        /**
+         * Summary
+         * @description A few sentences about the place from another source, shown with its credit.
+         */
+        Summary: {
+            /**
+             * Text
+             * @description Plain text; paragraphs separated by newlines.
+             */
+            text: string;
+            /**
+             * Source Url
+             * @description The article it comes from.
+             */
+            source_url: string;
+            /** Licence */
+            licence: string;
+            /** Licence Url */
+            licence_url: string;
+            /** Attribution */
+            attribution: string;
+            /**
+             * Source
+             * @description e.g. "wikipedia"
+             */
+            source: string;
         };
         /** ValidationError */
         ValidationError: {

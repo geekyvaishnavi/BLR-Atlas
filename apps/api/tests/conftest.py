@@ -62,13 +62,22 @@ def _seed() -> None:
     from sqlalchemy import func, insert, text
 
     from app.db import engine
-    from app.models import DataImport, Locality, LocalityImage, Place, PlaceAmenity, PlaceImage
+    from app.models import (
+        DataImport,
+        Locality,
+        LocalityImage,
+        Place,
+        PlaceAmenity,
+        PlaceImage,
+        PlaceSummary,
+    )
 
     data = json.loads(FIXTURE.read_text())
     with engine.begin() as conn:
         conn.execute(
             text(
-                "TRUNCATE places, place_amenities, place_images, localities, locality_images,"
+                "TRUNCATE places, place_amenities, place_images, place_summaries, localities,"
+                " locality_images,"
                 " data_imports"
                 " RESTART IDENTITY CASCADE"
             )
@@ -83,6 +92,8 @@ def _seed() -> None:
                 conn.execute(insert(PlaceAmenity).values(place_id=place_id, **a))
             for image in images["places"].get(row["source_id"], []):
                 conn.execute(insert(PlaceImage).values(place_id=place_id, **image))
+            if summary := data["summaries"].get(row["source_id"]):
+                conn.execute(insert(PlaceSummary).values(place_id=place_id, **summary))
         for row in data["localities"]:
             row = dict(row)
             locality_id = conn.scalar(

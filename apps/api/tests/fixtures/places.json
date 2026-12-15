@@ -1,5 +1,5 @@
 {
-  "description": "Real places loaded from OSM by the ingestion pipeline. Images: real records from the Wikimedia transform of ingestion/fixtures/wikimedia (Commons metadata).",
+  "description": "Real places loaded from OSM by the ingestion pipeline. Images: real records from the Wikimedia transform of ingestion/fixtures/wikimedia (Commons metadata). Summaries: real records loaded from Wikipedia (§13).",
   "licence": "ODbL-1.0",
   "attribution": "© OpenStreetMap contributors",
   "places": [
@@ -1139,6 +1139,24 @@
           "source": "wikimedia_commons"
         }
       ]
+    }
+  },
+  "summaries": {
+    "way/15802464": {
+      "text": "Lalbagh Botanical Garden, or simply Lalbagh (lit. 'red garden'), is a botanical garden in Bengaluru, India. It was originally built by Hyder Ali in 1760, during the Sultanate of Mysore. The garden was later managed under numerous British superintendents before Indian Independence. It was responsible for the introduction and propagation of numerous ornamental plants as well as those of economic value. It also served a social function as a park and recreational space, with a central glass house dating from 1890 which was used for flower shows.",
+      "source_url": "https://en.wikipedia.org/wiki/Lal_Bagh",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Wikipedia contributors",
+      "source": "wikipedia"
+    },
+    "way/41662659": {
+      "text": "Hesaraghatta Lake is a humanmade reservoir located 18 km to the north-west of Bengaluru in Karnataka state, India. It is a fresh water lake created in the year 1894 across the Arkavathy River to meet the drinking water needs of the city. Sir K. Seshadri Iyer, the then Dewan of erstwhile Mysore state and the then Chief Engineer of Mysuru, M. C. Hutchins, planned to build the scheme called the \"Chamarajendra Water Works\" to store a three-years' water supply to the city.",
+      "source_url": "https://en.wikipedia.org/wiki/Hesaraghatta_Lake",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Wikipedia contributors",
+      "source": "wikipedia"
     }
   }
 }

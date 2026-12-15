@@ -67,6 +67,20 @@ export default function AboutPage() {
         </section>
 
         <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Descriptions from Wikipedia</h2>
+          <p className="text-zinc-700">
+            Some well-known places show the opening of their English{" "}
+            <a href="https://en.wikipedia.org" target="_blank" rel="noopener noreferrer" className={linkClass}>
+              Wikipedia
+            </a>{" "}
+            article, followed the same way: OpenStreetMap links the place to Wikidata, and Wikidata to the
+            article. The text is Wikipedia&apos;s, shortened at a sentence end, under CC BY-SA 4.0, with a link
+            to the full article. If the Wikidata entry is far from the place, we take the link to be a mistake
+            and show nothing.
+          </p>
+        </section>
+
+        <section className="space-y-3">
           <h2 className="text-lg font-semibold">Neighbourhoods</h2>
           <p className="text-zinc-700">
             OpenStreetMap has a complete outline for only one of our neighbourhoods, HSR Layout. The others

@@ -52,6 +52,17 @@ class Image(BaseModel):
     height: int | None
 
 
+class Summary(BaseModel):
+    """A few sentences about the place from another source, shown with its credit."""
+
+    text: str = Field(description="Plain text; paragraphs separated by newlines.")
+    source_url: str = Field(description="The article it comes from.")
+    licence: str
+    licence_url: str
+    attribution: str
+    source: str = Field(description='e.g. "wikipedia"')
+
+
 class HoursInterval(BaseModel):
     day: int = Field(ge=0, le=6, description="0 = Monday")
     opens: int = Field(description="Minutes after midnight.")
@@ -81,6 +92,9 @@ class PlaceDetail(BaseModel):
     )
     amenities: list[Amenity]
     images: list[Image] = Field(description="Wikidata's chosen image first.")
+    summary: Summary | None = Field(
+        description="From the Wikipedia article OSM links to (via Wikidata), when there is one."
+    )
     source: str
     source_id: str
     source_url: str

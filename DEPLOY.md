@@ -68,6 +68,7 @@ cd ../..
 uv run --project ingestion python -m ingestion.load localities
 uv run --project ingestion python -m ingestion.load osm
 uv run --project ingestion python -m ingestion.load wikimedia   # photos; needs the places loaded
+uv run --project ingestion python -m ingestion.load wikipedia   # descriptions; needs the places loaded
 ```
 
 Check it:

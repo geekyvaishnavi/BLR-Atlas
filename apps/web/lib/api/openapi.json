@@ -1134,6 +1134,17 @@
             "title": "Images",
             "description": "Wikidata's chosen image first."
           },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Summary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From the Wikipedia article OSM links to (via Wikidata), when there is one."
+          },
           "source": {
             "type": "string",
             "title": "Source"
@@ -1178,6 +1189,7 @@
           "weekly_hours",
           "amenities",
           "images",
+          "summary",
           "source",
           "source_id",
           "source_url",
@@ -1427,6 +1439,48 @@
           "last_import"
         ],
         "title": "SourceInfo"
+      },
+      "Summary": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Plain text; paragraphs separated by newlines."
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url",
+            "description": "The article it comes from."
+          },
+          "licence": {
+            "type": "string",
+            "title": "Licence"
+          },
+          "licence_url": {
+            "type": "string",
+            "title": "Licence Url"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "e.g. \"wikipedia\""
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "source_url",
+          "licence",
+          "licence_url",
+          "attribution",
+          "source"
+        ],
+        "title": "Summary",
+        "description": "A few sentences about the place from another source, shown with its credit."
       },
       "ValidationError": {
         "properties": {
