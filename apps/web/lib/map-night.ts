@@ -17,8 +17,9 @@ import {
   towerImage,
   wallImage,
 } from "./map-3d";
-import { HILLSHADE_LAYER, applyDaylight, phaseAt, type Phase } from "./map-daylight";
+import { HILLSHADE_LAYER, applyDaylight } from "./map-daylight";
 import { DOT_LAYER, PLACES_SOURCE, categoryColor } from "./map-layers";
+import { applyTheme, chooseNight, isNightNow } from "./theme";
 import { TREE_CROWN_LAYER, TREE_TRUNK_LAYER, crownColour } from "./map-trees";
 
 const NIGHT_GREENS = {
@@ -38,11 +39,11 @@ const NIGHT_GREENS = {
  *
  * By default the map follows Bengaluru's real sky: night after dusk, day from
  * dawn. Pressing the button overrides that until the next sunrise or sunset.
+ * The rest of the interface turns dark with it (lib/theme.ts).
  */
 
 const BASEMAP_SOURCE = "openmaptiles";
 const GLOW_LAYER = "place-glow";
-const STORAGE_KEY = "blr-atlas:night-choice";
 const TICK_MS = 60_000;
 
 const NIGHT_SKY: SkySpecification = {
@@ -194,30 +195,12 @@ export function setNight(map: MapLibreMap, night: boolean): void {
   map.setLight(MOON);
   map.setSky(NIGHT_SKY);
 
+  // A dark edge, not white: white rims glare on the night map.
+  if (map.getLayer(DOT_LAYER)) setPaint(map, saved, DOT_LAYER, "circle-stroke-color", GROUND);
+
   if (map.getSource(PLACES_SOURCE)) {
     if (!map.getLayer(GLOW_LAYER)) map.addLayer(glowLayer, map.getLayer(DOT_LAYER) ? DOT_LAYER : undefined);
     map.setLayoutProperty(GLOW_LAYER, "visibility", "visible");
-  }
-}
-
-type Choice = { night: boolean; phase: Phase };
-
-/** The visitor's own choice, if made during the current day or night. */
-function storedChoice(phase: Phase): boolean | null {
-  try {
-    const choice = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Choice | null;
-    return choice && choice.phase === phase && typeof choice.night === "boolean" ? choice.night : null;
-  } catch {
-    return null;
-  }
-}
-
-function storeChoice(choice: Choice | null) {
-  try {
-    if (choice) localStorage.setItem(STORAGE_KEY, JSON.stringify(choice));
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Storage blocked: the choice still applies, it just isn't remembered.
   }
 }
 
@@ -269,17 +252,14 @@ export class NightControl implements IControl {
   private readonly tick = () => {
     const map = this.map;
     if (!map) return;
-    const phase = phaseAt(new Date());
-    const night = storedChoice(phase) ?? phase === "night";
+    const night = isNightNow();
     if (night !== this.night) this.set(night);
     else if (!night) applyDaylight(map); // the sun has moved on
   };
 
   private readonly toggle = () => {
-    const phase = phaseAt(new Date());
     const night = !this.night;
-    // Choosing what the sky would show anyway just goes back to following it.
-    storeChoice(night === (phase === "night") ? null : { night, phase });
+    chooseNight(night);
     this.set(night);
   };
 
@@ -287,6 +267,7 @@ export class NightControl implements IControl {
     if (!this.map) return;
     this.night = night;
     setNight(this.map, night);
+    applyTheme(night);
     this.sync();
   }
 

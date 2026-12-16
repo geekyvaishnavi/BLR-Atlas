@@ -22,7 +22,7 @@ export default function DetailPanel({ open, title, onClose, children }: DetailPa
   return (
     <aside
       aria-label={title}
-      className="absolute top-[3.75rem] right-3 z-20 hidden max-h-[calc(100%-4.5rem)] w-96 flex-col overflow-hidden rounded-2xl bg-white shadow-float ring-1 ring-black/5 motion-safe:animate-panel-in md:flex"
+      className="absolute top-[3.75rem] right-3 z-20 hidden max-h-[calc(100%-4.5rem)] w-96 flex-col overflow-hidden rounded-2xl bg-white dark:bg-zinc-900 shadow-float ring-1 ring-black/5 dark:ring-white/10 motion-safe:animate-panel-in md:flex"
     >
       <CloseButton onClick={onClose} label="Close details" />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
@@ -37,7 +37,7 @@ export function CloseButton({ onClick, label }: { onClick: () => void; label: st
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="absolute top-3 right-3 z-10 flex size-8 items-center justify-center rounded-full bg-white/80 text-zinc-600 shadow-sm ring-1 ring-black/5 backdrop-blur hover:bg-white hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none"
+      className="absolute top-3 right-3 z-10 flex size-8 items-center justify-center rounded-full bg-white/80 dark:bg-zinc-900/80 text-zinc-600 dark:text-zinc-400 shadow-sm ring-1 ring-black/5 dark:ring-white/10 backdrop-blur hover:bg-white dark:hover:bg-zinc-900 hover:text-zinc-900 dark:hover:text-zinc-50 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none"
     >
       <Icon name="close" className="size-4" />
     </button>

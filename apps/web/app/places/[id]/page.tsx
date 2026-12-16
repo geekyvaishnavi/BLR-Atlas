@@ -27,10 +27,10 @@ export async function generateMetadata(props: PageProps<"/places/[id]">): Promis
  */
 export default function PlacePage(props: PageProps<"/places/[id]">) {
   return (
-    <div className="min-h-dvh bg-zinc-50 text-zinc-900">
+    <div className="min-h-dvh bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
       <PageHeader />
-      <main className="mx-auto max-w-xl px-4 py-6">
-        <Suspense fallback={<div aria-hidden="true" className="h-[32rem] animate-pulse rounded-2xl bg-zinc-200" />}>
+      <main className="motion-safe:animate-fade-up mx-auto max-w-xl px-4 py-6">
+        <Suspense fallback={<div aria-hidden="true" className="h-[32rem] animate-pulse rounded-2xl bg-zinc-200 dark:bg-zinc-700" />}>
           <PlaceContent params={props.params} />
         </Suspense>
       </main>
@@ -45,19 +45,19 @@ async function PlaceContent({ params }: { params: PageProps<"/places/[id]">["par
   try {
     place = await getPlace(id);
   } catch (error) {
-    if (error instanceof ApiError) return <p className="text-zinc-600">{error.message} Try again shortly.</p>;
+    if (error instanceof ApiError) return <p className="text-zinc-600 dark:text-zinc-400">{error.message} Try again shortly.</p>;
     throw error;
   }
   if (!place) notFound();
 
   return (
     <div className="space-y-4">
-      <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-zinc-200">
+      <div className="overflow-hidden rounded-2xl bg-white dark:bg-zinc-900 shadow-sm ring-1 ring-zinc-200 dark:ring-zinc-800">
         <PlaceArticle place={place} />
       </div>
       <Link
         href={placeOnMapHref(place.id, place.longitude, place.latitude)}
-        className="flex h-11 items-center justify-center rounded-xl bg-zinc-900 text-sm font-medium text-white hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 focus-visible:outline-none"
+        className="flex h-11 items-center justify-center rounded-xl bg-zinc-900 dark:bg-zinc-100 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-700 dark:hover:bg-zinc-300 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 focus-visible:outline-none"
       >
         See it on the map, with everything around it
       </Link>

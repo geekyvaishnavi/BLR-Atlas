@@ -20,6 +20,7 @@ export const PLACES_SOURCE = "places";
 export const DOT_LAYER = "place-dots";
 export const DOT_HIT_LAYER = "place-dot-hits";
 export const POINT_LAYER = "place-points";
+export const HOVER_LAYER = "place-hover";
 export const SELECTED_SOURCE = "selected-place";
 export const SELECTED_HALO_LAYER = "selected-place-halo";
 export const SELECTED_LAYER = "selected-place-pin";
@@ -32,7 +33,14 @@ const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: 
  * place is a small dot in its category colour; from BADGE_ZOOM it becomes a
  * badge with the category icon.
  */
-export const placesSource: GeoJSONSourceSpecification = { type: "geojson", data: EMPTY };
+export const placesSource: GeoJSONSourceSpecification = {
+  type: "geojson",
+  data: EMPTY,
+  // Feature ids for the hover state (MapView sets `hover` on the place under the pointer).
+  promoteId: "id",
+};
+
+const HOVERED: ExpressionSpecification = ["boolean", ["feature-state", "hover"], false];
 
 export const BADGE_ZOOM = 15;
 
@@ -61,17 +69,23 @@ const DOT_RADII = [
   [BADGE_ZOOM, 6],
 ] as const;
 
-/** `zoom` may only sit at the top of an expression, so the hit area gets its own curve. */
-function radiusByZoom(extra: number): ExpressionSpecification {
+/**
+ * `zoom` may only sit at the top of an expression, so the hit area gets its
+ * own curve. `hoverExtra` grows the hovered place's dot.
+ */
+function radiusByZoom(extra: number, hoverExtra = 0): ExpressionSpecification {
   return [
     "interpolate",
     ["linear"],
     ["zoom"],
-    ...DOT_RADII.flatMap(([zoom, radius]) => [zoom, radius + extra]),
+    ...DOT_RADII.flatMap(([zoom, radius]) => [
+      zoom,
+      hoverExtra ? ["case", HOVERED, radius + extra + hoverExtra, radius + extra] : radius + extra,
+    ]),
   ] as unknown as ExpressionSpecification;
 }
 
-const dotRadius = radiusByZoom(0);
+const dotRadius = radiusByZoom(0, 2.5);
 
 /** Zoomed out: one coloured dot per place, with a thin white edge so neighbours stay apart. */
 export const dotLayer: CircleLayerSpecification = {
@@ -84,7 +98,15 @@ export const dotLayer: CircleLayerSpecification = {
     "circle-radius": dotRadius,
     "circle-opacity": 0.9,
     "circle-stroke-color": "#ffffff",
-    "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1],
+    "circle-stroke-width": [
+      "interpolate",
+      ["linear"],
+      ["zoom"],
+      9,
+      ["case", HOVERED, 1.5, 0.5],
+      13,
+      ["case", HOVERED, 2, 1],
+    ],
     "circle-stroke-opacity": 0.9,
   },
 };
@@ -102,6 +124,25 @@ export const dotHitLayer: CircleLayerSpecification = {
     "circle-color": "#000000",
     "circle-opacity": 0,
     "circle-radius": radiusByZoom(4),
+  },
+};
+
+/**
+ * Close up, a soft ring in the category colour behind the hovered badge
+ * (symbol layout can't change per feature state, so the badge itself can't grow).
+ */
+export const hoverLayer: CircleLayerSpecification = {
+  id: HOVER_LAYER,
+  type: "circle",
+  source: PLACES_SOURCE,
+  minzoom: BADGE_ZOOM,
+  paint: {
+    "circle-color": categoryColor,
+    "circle-radius": ["interpolate", ["linear"], ["zoom"], BADGE_ZOOM, 18, 17, 22],
+    "circle-opacity": ["case", HOVERED, 0.3, 0],
+    "circle-stroke-color": categoryColor,
+    "circle-stroke-width": 1.5,
+    "circle-stroke-opacity": ["case", HOVERED, 0.6, 0],
   },
 };
 

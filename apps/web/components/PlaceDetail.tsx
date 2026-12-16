@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import type { PlaceDetail as Place } from "@/lib/api/types";
 import { CATEGORIES } from "@/lib/categories";
 import {
@@ -41,8 +41,9 @@ type PlaceDetailProps = {
 export default function PlaceDetail({ state, onRetry, title, category }: PlaceDetailProps) {
   const place = state.status === "success" ? state.place : null;
   return (
-    <article className="text-sm text-zinc-800">
+    <article className="text-sm text-zinc-800 dark:text-zinc-200">
       <PlaceHeader
+        key={title}
         title={title}
         categoryId={place?.category ?? category}
         categoryLabel={place?.category_label ?? null}
@@ -52,23 +53,23 @@ export default function PlaceDetail({ state, onRetry, title, category }: PlaceDe
       <div className="px-5 pb-5">
         {place ? (
           <>
-            <PlaceDetailBody place={place} />
+            <PlaceDetailBody key={place.id} place={place} />
             <Link
               href={placeHref(place.id)}
-              className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-zinc-600 underline decoration-zinc-300 underline-offset-2 hover:text-zinc-900"
+              className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 underline decoration-zinc-300 dark:decoration-zinc-600 underline-offset-2 hover:text-zinc-900 dark:hover:text-zinc-50"
             >
               Open this place&apos;s own page
             </Link>
           </>
         ) : state.status === "not-found" ? (
-          <p className="text-zinc-600">This place is no longer in our data.</p>
+          <p className="text-zinc-600 dark:text-zinc-400">This place is no longer in our data.</p>
         ) : state.status === "error" ? (
-          <div className="space-y-3 text-zinc-700">
+          <div className="space-y-3 text-zinc-700 dark:text-zinc-300">
             <p>Couldn&apos;t load this place. {state.message}</p>
             <button
               type="button"
               onClick={onRetry}
-              className="rounded-full bg-zinc-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="rounded-full bg-zinc-900 dark:bg-zinc-100 px-4 py-1.5 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-700 dark:hover:bg-zinc-300 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 focus-visible:outline-none"
             >
               Retry
             </button>
@@ -84,7 +85,7 @@ export default function PlaceDetail({ state, onRetry, title, category }: PlaceDe
 /** A loaded place in full, outside the map: the same header and body as the map's card. */
 export function PlaceArticle({ place }: { place: Place }) {
   return (
-    <article className="text-sm text-zinc-800">
+    <article className="text-sm text-zinc-800 dark:text-zinc-200">
       <PlaceHeader
         title={place.name}
         categoryId={place.category}
@@ -128,29 +129,29 @@ function PlaceHeader({
     >
       <span
         aria-hidden="true"
-        className="flex size-11 items-center justify-center rounded-xl text-white shadow-sm ring-4 ring-white/70"
+        className="flex size-11 items-center justify-center rounded-xl text-white shadow-sm ring-4 ring-white/70 motion-safe:animate-pop dark:ring-zinc-900/70"
         style={{ backgroundColor: color }}
       >
         {category ? <Icon name={category.icon} className="size-6" /> : <Icon name="pin" className="size-6" />}
       </span>
-      <Heading className="mt-3 pr-8 text-[22px] leading-tight font-semibold tracking-tight text-balance text-zinc-900">
+      <Heading className="mt-3 pr-8 text-[22px] motion-safe:animate-fade-up leading-tight font-semibold tracking-tight text-balance text-zinc-900 dark:text-zinc-50">
         {title}
       </Heading>
       {(kind || locality) && (
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-zinc-600">
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-zinc-600 dark:text-zinc-400">
           {kind && (
-            <span className="font-medium" style={{ color }}>
+            <span className="category-ink font-medium" style={{ "--cat": color } as CSSProperties}>
               {kind}
             </span>
           )}
           {kind && locality && (
-            <span aria-hidden="true" className="text-zinc-300">
+            <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-600">
               •
             </span>
           )}
           {locality && (
             <span className="inline-flex items-center gap-1">
-              <Icon name="pin" className="size-3.5 text-zinc-400" />
+              <Icon name="pin" className="size-3.5 text-zinc-400 dark:text-zinc-500" />
               {locality}
             </span>
           )}
@@ -173,7 +174,7 @@ function PlaceDetailBody({ place }: { place: Place }) {
   const [cover, ...morePhotos] = place.images;
 
   return (
-    <div className="space-y-5">
+    <div className="stagger space-y-5">
       {/* Photos lead: they say more about a place at a glance than any field. */}
       {cover && <Photo image={cover} alt={`Photo of ${place.name}`} eager />}
 
@@ -194,11 +195,11 @@ function PlaceDetailBody({ place }: { place: Place }) {
         <ShareButton title={place.name} />
       </div>
 
-      {place.description && <p className="text-[15px] leading-relaxed text-zinc-700">{place.description}</p>}
+      {place.description && <p className="text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300">{place.description}</p>}
       {place.summary && <PlaceSummary summary={place.summary} />}
 
       {hasInfo && (
-        <dl className="divide-y divide-zinc-100 rounded-xl ring-1 ring-zinc-200/80">
+        <dl className="divide-y divide-zinc-100 dark:divide-zinc-800 rounded-xl ring-1 ring-zinc-200/80 dark:ring-zinc-800">
           {place.address && (
             <Row icon="pin" label="Address">
               {place.address}
@@ -274,7 +275,7 @@ function PlaceDetailBody({ place }: { place: Place }) {
             {cuisines.map((cuisine) => (
               <li
                 key={cuisine}
-                className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 ring-1 ring-zinc-200"
+                className="rounded-full bg-white dark:bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300 ring-1 ring-zinc-200 dark:ring-zinc-800"
               >
                 {cuisine}
               </li>
@@ -298,14 +299,14 @@ function PlaceDetailBody({ place }: { place: Place }) {
         </section>
       )}
 
-      <footer className="space-y-2.5 rounded-xl bg-zinc-50 p-3.5 text-xs text-zinc-500">
+      <footer className="space-y-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 p-3.5 text-xs text-zinc-500 dark:text-zinc-400">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-zinc-700">About this data</span>
+          <span className="font-medium text-zinc-700 dark:text-zinc-300">About this data</span>
           <a
             href={place.source_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-zinc-700 hover:text-zinc-900 focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none"
+            className="inline-flex items-center gap-1 font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-50 focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none"
           >
             View on {source.name}
             <Icon name="external" className="size-3.5" />
@@ -314,7 +315,7 @@ function PlaceDetailBody({ place }: { place: Place }) {
         </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           <dt>Licence</dt>
-          <dd className="text-zinc-700">
+          <dd className="text-zinc-700 dark:text-zinc-300">
             {source.copyrightUrl ? (
               <a href={source.copyrightUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
                 {place.attribution}
@@ -332,28 +333,28 @@ function PlaceDetailBody({ place }: { place: Place }) {
             )}
           </dd>
           <dt>Updated</dt>
-          <dd className="text-zinc-700" title={`When we last checked this place against ${source.name}`}>
+          <dd className="text-zinc-700 dark:text-zinc-300" title={`When we last checked this place against ${source.name}`}>
             <time dateTime={place.last_updated}>{formatDate(place.last_updated)}</time>
           </dd>
           <dt>Coordinates</dt>
-          <dd className="text-zinc-700 tabular-nums">{formatCoordinates(place.latitude, place.longitude)}</dd>
+          <dd className="text-zinc-700 dark:text-zinc-300 tabular-nums">{formatCoordinates(place.latitude, place.longitude)}</dd>
         </dl>
       </footer>
     </div>
   );
 }
 
-const sectionHeading = "text-[13px] font-semibold text-zinc-900";
+const sectionHeading = "text-[13px] font-semibold text-zinc-900 dark:text-zinc-50";
 
 const linkClass =
-  "text-zinc-900 underline decoration-zinc-300 underline-offset-2 hover:decoration-zinc-900 focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none";
+  "text-zinc-900 dark:text-zinc-50 underline decoration-zinc-300 dark:decoration-zinc-600 underline-offset-2 hover:decoration-zinc-900 dark:hover:decoration-zinc-100 focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none";
 
 /** Has it reads green, partly amber, doesn't have it muted; the text always says which. */
 const TONE_CLASS: Record<AmenityTone, string> = {
-  yes: "bg-emerald-50 text-emerald-800 ring-emerald-600/15",
-  partly: "bg-amber-50 text-amber-800 ring-amber-600/20",
-  no: "bg-zinc-50 text-zinc-500 ring-zinc-200",
-  other: "bg-white text-zinc-700 ring-zinc-200",
+  yes: "bg-emerald-50 dark:bg-emerald-400/10 text-emerald-800 dark:text-emerald-300 ring-emerald-600/15 dark:ring-emerald-400/25",
+  partly: "bg-amber-50 dark:bg-amber-400/10 text-amber-800 dark:text-amber-300 ring-amber-600/20 dark:ring-amber-400/25",
+  no: "bg-zinc-50 dark:bg-zinc-800/60 text-zinc-500 dark:text-zinc-400 ring-zinc-200 dark:ring-zinc-800",
+  other: "bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 ring-zinc-200 dark:ring-zinc-800",
 };
 const TONE_ICON: Record<AmenityTone, IconName | null> = {
   yes: "check",
@@ -367,13 +368,13 @@ function Row({ icon, label, children }: { icon: IconName; label: string; childre
     <div className="flex gap-3 px-3.5 py-3">
       <span
         aria-hidden="true"
-        className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500"
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400"
       >
         <Icon name={icon} className="size-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <dt className="text-xs text-zinc-500">{label}</dt>
-        <dd className="mt-0.5 text-zinc-900">{children}</dd>
+        <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
+        <dd className="mt-0.5 text-zinc-900 dark:text-zinc-50">{children}</dd>
       </div>
     </div>
   );
@@ -396,10 +397,10 @@ function ActionLink({
     <a
       href={href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className={`inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 focus-visible:outline-none ${
+      className={`inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-medium transition active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 focus-visible:outline-none ${
         primary
-          ? "bg-[#13203A] text-white shadow-sm hover:bg-[#1d2f52]"
-          : "bg-white text-zinc-800 ring-1 ring-zinc-200 hover:bg-zinc-50"
+          ? "bg-[#13203A] text-white shadow-sm hover:bg-[#1d2f52] dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
+          : "bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 ring-1 ring-zinc-200 dark:ring-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
       }`}
     >
       <Icon name={icon} className="size-4" />
@@ -413,17 +414,17 @@ function DetailSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading place details" className="animate-pulse space-y-5">
       <div className="flex gap-2">
-        <div className="h-10 flex-1 rounded-xl bg-zinc-200" />
-        <div className="h-10 flex-1 rounded-xl bg-zinc-100" />
+        <div className="h-10 flex-1 rounded-xl bg-zinc-200 dark:bg-zinc-700" />
+        <div className="h-10 flex-1 rounded-xl bg-zinc-100 dark:bg-zinc-800" />
       </div>
-      <div className="space-y-3 rounded-xl p-3.5 ring-1 ring-zinc-100">
-        <div className="h-3.5 w-1/4 rounded bg-zinc-100" />
-        <div className="h-3.5 w-5/6 rounded bg-zinc-100" />
+      <div className="space-y-3 rounded-xl p-3.5 ring-1 ring-zinc-100 dark:ring-zinc-800">
+        <div className="h-3.5 w-1/4 rounded bg-zinc-100 dark:bg-zinc-800" />
+        <div className="h-3.5 w-5/6 rounded bg-zinc-100 dark:bg-zinc-800" />
       </div>
       <div className="flex gap-1.5">
-        <div className="h-6 w-24 rounded-full bg-zinc-100" />
-        <div className="h-6 w-20 rounded-full bg-zinc-100" />
-        <div className="h-6 w-28 rounded-full bg-zinc-100" />
+        <div className="h-6 w-24 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+        <div className="h-6 w-20 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+        <div className="h-6 w-28 rounded-full bg-zinc-100 dark:bg-zinc-800" />
       </div>
     </div>
   );

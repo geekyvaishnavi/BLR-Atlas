@@ -11,8 +11,8 @@ import type { MapViewProps } from "./MapView";
 const MapViewLoader = dynamic<MapViewProps>(() => import("./MapView"), {
   ssr: false,
   loading: () => (
-    <div className="absolute inset-0 flex items-center justify-center bg-zinc-100">
-      <span className="text-sm text-zinc-500">Loading map…</span>
+    <div className="absolute inset-0 flex items-center justify-center bg-zinc-100 dark:bg-zinc-950">
+      <span className="text-sm text-zinc-500 dark:text-zinc-400">Loading map…</span>
     </div>
   ),
 });

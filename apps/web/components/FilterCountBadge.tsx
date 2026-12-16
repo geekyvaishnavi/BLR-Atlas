@@ -17,8 +17,10 @@ export default function FilterCountBadge({ tone = "dark", className = "" }: Filt
   if (count === 0) return null;
   return (
     <span
-      className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${
-        tone === "light" ? "bg-white text-zinc-900" : "bg-zinc-900 text-white"
+      // A new key per count replays the pop.
+      key={count}
+      className={`inline-flex h-5 min-w-5 motion-safe:animate-pop items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${
+        tone === "light" ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50" : "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900"
       } ${className}`}
     >
       {count}

@@ -20,7 +20,7 @@ export default function LocalityPlaceList({
   }
 
   return (
-    <div className="divide-y divide-zinc-100 rounded-xl ring-1 ring-zinc-200">
+    <div className="divide-y divide-zinc-100 dark:divide-zinc-800 rounded-xl ring-1 ring-zinc-200 dark:ring-zinc-800">
       {counts.map((c) => (
         <LocalityPlaceGroup
           key={c.category}
@@ -35,7 +35,7 @@ export default function LocalityPlaceList({
                 style={{ backgroundColor: COLORS.get(c.category) }}
               />
               <span className="flex-1">{c.label}</span>
-              <span className="tabular-nums text-zinc-500">{c.count}</span>
+              <span className="tabular-nums text-zinc-500 dark:text-zinc-400">{c.count}</span>
             </>
           }
         />

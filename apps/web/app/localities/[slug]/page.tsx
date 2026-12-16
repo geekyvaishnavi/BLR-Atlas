@@ -23,12 +23,12 @@ export async function generateMetadata(props: PageProps<"/localities/[slug]">): 
 
 export default function LocalityPage(props: PageProps<"/localities/[slug]">) {
   return (
-    <div className="min-h-dvh bg-zinc-50 text-zinc-900">
+    <div className="min-h-dvh bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
       <PageHeader />
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <main className="motion-safe:animate-fade-up mx-auto max-w-5xl px-4 py-6">
         <Link
           href="/localities"
-          className="text-sm text-zinc-600 underline decoration-zinc-300 underline-offset-2 hover:text-zinc-900"
+          className="text-sm text-zinc-600 dark:text-zinc-400 underline decoration-zinc-300 dark:decoration-zinc-600 underline-offset-2 hover:text-zinc-900 dark:hover:text-zinc-50"
         >
           All neighbourhoods
         </Link>
@@ -48,7 +48,7 @@ async function LocalityContent({ params }: { params: PageProps<"/localities/[slu
     places = await fetchPlaces({ bbox: locality.bbox, categories: [], locality: slug });
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
-    if (error instanceof ApiError) return <p className="mt-6 text-zinc-600">{error.message} Try again shortly.</p>;
+    if (error instanceof ApiError) return <p className="mt-6 text-zinc-600 dark:text-zinc-400">{error.message} Try again shortly.</p>;
     throw error;
   }
   const approximate = locality.area_kind === "approximate";
@@ -65,20 +65,20 @@ async function LocalityContent({ params }: { params: PageProps<"/localities/[slu
           </div>
         </Photo>
       ) : (
-        <div className="text-zinc-900 [&_p]:text-zinc-600">
+        <div className="text-zinc-900 dark:text-zinc-50 [&_p]:text-zinc-600">
           <LocalityTitle name={locality.name} count={locality.place_count} />
         </div>
       )}
 
       <section aria-label="Map" className="space-y-2">
-        <div className="relative h-[22rem] overflow-hidden rounded-xl ring-1 ring-zinc-200 md:h-[28rem]">
+        <div className="relative h-[22rem] overflow-hidden rounded-xl ring-1 ring-zinc-200 dark:ring-zinc-800 md:h-[28rem]">
           <LocalityMapLoader area={locality.area} approximate={approximate} bbox={locality.bbox} places={places} />
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-          <p className={approximate ? "text-amber-800" : "text-zinc-600"}>{describeArea(locality)}</p>
+          <p className={approximate ? "text-amber-800 dark:text-amber-300" : "text-zinc-600 dark:text-zinc-400"}>{describeArea(locality)}</p>
           <Link
             href={localityOnMapHref(locality.slug, locality.centre)}
-            className="font-medium text-zinc-900 underline decoration-zinc-300 underline-offset-2 hover:decoration-zinc-900"
+            className="font-medium text-zinc-900 dark:text-zinc-50 underline decoration-zinc-300 dark:decoration-zinc-600 underline-offset-2 hover:decoration-zinc-900 dark:hover:decoration-zinc-100"
           >
             Open on the main map
           </Link>
@@ -89,23 +89,23 @@ async function LocalityContent({ params }: { params: PageProps<"/localities/[slu
         <>
           <section className="space-y-3">
             <h2 className="text-lg font-semibold">What&apos;s here</h2>
-            <div className="rounded-xl bg-white p-4 ring-1 ring-zinc-200">
+            <div className="rounded-xl bg-white dark:bg-zinc-900 p-4 ring-1 ring-zinc-200 dark:ring-zinc-800">
               <CategoryBars counts={locality.category_counts} />
             </div>
           </section>
           <section className="space-y-3">
             <h2 className="text-lg font-semibold">Places</h2>
-            <div className="bg-white">
+            <div className="bg-white dark:bg-zinc-900">
               <LocalityPlaceList counts={locality.category_counts} places={places} />
             </div>
-            {places.truncated && <p className="text-sm text-zinc-600">Showing the first {places.features.length} places.</p>}
+            {places.truncated && <p className="text-sm text-zinc-600 dark:text-zinc-400">Showing the first {places.features.length} places.</p>}
           </section>
         </>
       ) : (
-        <p className="text-zinc-600">No places from our data sources fall in this area yet.</p>
+        <p className="text-zinc-600 dark:text-zinc-400">No places from our data sources fall in this area yet.</p>
       )}
 
-      <footer className="border-t border-zinc-200 pt-4 text-xs text-zinc-500">
+      <footer className="border-t border-zinc-200 dark:border-zinc-800 pt-4 text-xs text-zinc-500 dark:text-zinc-400">
         Area from{" "}
         <a href={locality.source_url} target="_blank" rel="noopener" className="underline underline-offset-2">
           OpenStreetMap {locality.source_id}
@@ -130,9 +130,9 @@ function LocalityTitle({ name, count }: { name: string; count: number }) {
 function LocalitySkeleton() {
   return (
     <div aria-hidden="true" className="mt-3 space-y-6">
-      <div className="h-8 w-48 animate-pulse rounded bg-zinc-200" />
-      <div className="h-[22rem] animate-pulse rounded-xl bg-zinc-200 md:h-[28rem]" />
-      <div className="h-40 animate-pulse rounded-xl bg-zinc-200" />
+      <div className="h-8 w-48 animate-pulse rounded bg-zinc-200 dark:bg-zinc-700" />
+      <div className="h-[22rem] animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-700 md:h-[28rem]" />
+      <div className="h-40 animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-700" />
     </div>
   );
 }

@@ -33,6 +33,7 @@ import {
   DOT_HIT_LAYER,
   POINT_LAYER,
   PLACES_SOURCE,
+  SELECTED_HALO_LAYER,
   SELECTED_LAYER,
   SELECTED_SOURCE,
   USER_LOCATION_SOURCE,
@@ -42,6 +43,7 @@ import {
   distanceSource,
   dotHitLayer,
   dotLayer,
+  hoverLayer,
   placesSource,
   pointLayer,
   selectedData,
@@ -212,12 +214,17 @@ export default function MapView({
       maxWidth: "260px",
       className: "place-tooltip",
     });
-    let hoveredId: unknown = null;
+    let hoveredId: string | number | null = null;
+    const setHover = (id: string | number | null) => {
+      if (hoveredId !== null) map.setFeatureState({ source: PLACES_SOURCE, id: hoveredId }, { hover: false });
+      hoveredId = id;
+      if (id !== null) map.setFeatureState({ source: PLACES_SOURCE, id }, { hover: true });
+    };
     const showTooltip = (e: MapLayerMouseEvent) => {
       const feature = e.features?.[0];
       if (!feature || feature.geometry.type !== "Point") return;
       if (feature.properties.id === hoveredId) return;
-      hoveredId = feature.properties.id;
+      setHover(feature.properties.id);
       const category = CATEGORIES.find((c) => c.id === feature.properties.category);
       const content = document.createElement("div");
       const name = document.createElement("strong");
@@ -235,7 +242,7 @@ export default function MapView({
         .addTo(map);
     };
     const hideTooltip = () => {
-      hoveredId = null;
+      setHover(null);
       tooltip.remove();
     };
 
@@ -251,6 +258,7 @@ export default function MapView({
       map.addSource(PLACES_SOURCE, placesSource);
       map.addLayer(dotLayer);
       map.addLayer(dotHitLayer);
+      map.addLayer(hoverLayer);
       map.addLayer(pointLayer);
       map.addSource(SELECTED_SOURCE, selectedSource);
       map.addLayer(selectedHaloLayer);
@@ -312,11 +320,21 @@ export default function MapView({
     void source.setData(places as unknown as GeoJSON.FeatureCollection);
   }, [ready, places]);
 
+  const droppedIdRef = useRef<number | null>(null);
+  const cancelDropRef = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
-    if (!ready) return;
-    const source = mapRef.current?.getSource<GeoJSONSource>(SELECTED_SOURCE);
-    void source?.setData(selectedData(selectedPlace));
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    void map.getSource<GeoJSONSource>(SELECTED_SOURCE)?.setData(selectedData(selectedPlace));
+    // Drop the pin in when a different place is chosen, not on every update
+    // (the same place updates as its details load; that mustn't cut the drop short).
+    const id = selectedPlace?.id ?? null;
+    if (id === droppedIdRef.current) return;
+    droppedIdRef.current = id;
+    cancelDropRef.current?.();
+    cancelDropRef.current = id !== null ? dropPin(map) : undefined;
   }, [ready, selectedPlace]);
+  useEffect(() => () => cancelDropRef.current?.(), []);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -392,6 +410,45 @@ export default function MapView({
  * Map space covered by the floating UI (AtlasShell, DetailPanel, BottomSheet),
  * so a place we move to lands where it can be seen. Approximate on purpose.
  */
+const PIN_DROP_MS = 420;
+const PIN_DROP_PX = 22;
+
+/**
+ * The selected pin drops onto its spot with a small bounce, and its shadow
+ * firms up as it lands. Returns a cancel, for the effect's cleanup.
+ */
+function dropPin(map: MapLibreMap): (() => void) | undefined {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let frame = 0;
+  const start = performance.now();
+  const set = (t: number) => {
+    // easeOutBack: overshoots the ground slightly, then settles.
+    const s = 1.6;
+    const p = t - 1;
+    const eased = 1 + (s + 1) * p * p * p + s * p * p;
+    if (map.getLayer(SELECTED_LAYER)) {
+      map.setPaintProperty(SELECTED_LAYER, "icon-translate", [0, -PIN_DROP_PX * (1 - eased)]);
+      map.setPaintProperty(SELECTED_LAYER, "icon-opacity", Math.min(1, t * 3));
+    }
+    if (map.getLayer(SELECTED_HALO_LAYER)) map.setPaintProperty(SELECTED_HALO_LAYER, "circle-opacity", 0.25 * t);
+  };
+  const step = (now: number) => {
+    // The first frame's timestamp can predate `start` slightly.
+    const t = Math.min(1, Math.max(0, (now - start) / PIN_DROP_MS));
+    set(t);
+    if (t < 1) frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+  return () => {
+    cancelAnimationFrame(frame);
+    try {
+      set(1);
+    } catch {
+      // The map was already removed (unmount): nothing left to settle.
+    }
+  };
+}
+
 function overlayPadding(withDetails: boolean, extra = 0): PaddingOptions {
   const desktop = window.matchMedia("(min-width: 48rem)").matches;
   const pad = desktop

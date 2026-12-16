@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { fetchLocality } from "@/lib/api/client";
 import type {
   CategorySuggestion,
@@ -158,7 +158,7 @@ export default function SearchBar({ className = "", onFocusMap }: SearchBarProps
       </label>
       <Icon
         name="search"
-        className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-zinc-400"
+        className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-zinc-400 dark:text-zinc-500"
       />
       <input
         ref={inputRef}
@@ -181,18 +181,18 @@ export default function SearchBar({ className = "", onFocusMap }: SearchBarProps
         onFocus={() => setOpen(true)}
         onBlur={close}
         onKeyDown={onKeyDown}
-        className="h-11 w-full rounded-full border border-transparent bg-white pr-4 pl-10 text-[15px] text-zinc-900 shadow-float placeholder:text-zinc-400 focus:border-zinc-300 focus:ring-4 focus:ring-zinc-900/5 focus:outline-none md:h-10 md:rounded-xl md:bg-zinc-100 md:pr-10 md:shadow-none md:focus:bg-white"
+        className="h-11 w-full rounded-full border border-transparent bg-white dark:bg-zinc-900 pr-4 pl-10 text-[15px] text-zinc-900 dark:text-zinc-50 shadow-float placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:border-zinc-300 dark:focus:border-zinc-600 focus:ring-4 focus:ring-zinc-900/5 dark:focus:ring-white/10 focus:outline-none md:h-10 md:rounded-xl md:bg-zinc-100 dark:md:bg-zinc-800 md:pr-10 md:hover:bg-zinc-200/70 dark:md:hover:bg-zinc-700/70 md:shadow-none md:focus:bg-white dark:md:focus:bg-zinc-900"
       />
       {!query && !open && <SlashHint />}
 
       <div
-        className={`absolute inset-x-0 top-full z-40 mt-2 max-h-[60dvh] overflow-y-auto rounded-2xl bg-white py-1 shadow-float ring-1 ring-black/5 ${
+        className={`absolute inset-x-0 top-full z-40 mt-2 max-h-[60dvh] origin-top overflow-y-auto rounded-2xl motion-safe:animate-popover-in bg-white dark:bg-zinc-900 py-1 shadow-float ring-1 ring-black/5 dark:ring-white/10 ${
           showPopup && (options.length > 0 || message) ? "" : "hidden"
         }`}
         // Keep focus in the input when clicking a suggestion.
         onMouseDown={(e) => e.preventDefault()}
       >
-        {message && <p className="px-4 py-3 text-sm text-zinc-500">{message}</p>}
+        {message && <p className="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">{message}</p>}
         <ul id={listboxId} role="listbox" aria-label="Search suggestions">
           {GROUPS.map((group) => {
             const groupOptions = options.filter((o) => o.kind === group.kind);
@@ -202,7 +202,7 @@ export default function SearchBar({ className = "", onFocusMap }: SearchBarProps
               <li key={group.kind} role="presentation">
                 <div
                   id={headingId}
-                  className="px-4 pt-2 pb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase"
+                  className="px-4 pt-2 pb-1 text-xs font-semibold tracking-wide text-zinc-500 dark:text-zinc-400 uppercase"
                 >
                   {group.label}
                 </div>
@@ -219,7 +219,7 @@ export default function SearchBar({ className = "", onFocusMap }: SearchBarProps
                         onClick={() => choose(option)}
                         onMouseMove={() => i !== active && setActiveIndex(i)}
                         className={`flex cursor-pointer items-center gap-3 px-4 py-2 ${
-                          i === active ? "bg-zinc-100" : ""
+                          i === active ? "bg-zinc-100 dark:bg-zinc-800" : ""
                         }`}
                       >
                         <OptionContent option={option} selectedCategories={selectedCategories} />
@@ -251,19 +251,19 @@ function OptionContent({
     const isOn = selectedCategories.includes(option.item.id);
     return (
       <>
-        <span style={{ color: category?.color }}>
+        <span className="category-ink" style={{ "--cat": category?.color } as CSSProperties}>
           {category && <Icon name={category.icon} className="size-5" />}
         </span>
-        <span className="min-w-0 flex-1 text-sm text-zinc-900">{option.item.label}</span>
-        <span className="text-xs text-zinc-500">{isOn ? "Hide from map" : "Show on map"}</span>
+        <span className="min-w-0 flex-1 text-sm text-zinc-900 dark:text-zinc-50">{option.item.label}</span>
+        <span className="text-xs text-zinc-500 dark:text-zinc-400">{isOn ? "Hide from map" : "Show on map"}</span>
       </>
     );
   }
   if (option.kind === "locality") {
     return (
       <>
-        <Icon name="pin" className="size-5 text-zinc-400" />
-        <span className="text-sm text-zinc-900">{option.item.name}</span>
+        <Icon name="pin" className="size-5 text-zinc-400 dark:text-zinc-500" />
+        <span className="text-sm text-zinc-900 dark:text-zinc-50">{option.item.name}</span>
       </>
     );
   }
@@ -277,8 +277,8 @@ function OptionContent({
         style={{ backgroundColor: category?.color ?? "#52525b" }}
       />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm text-zinc-900">{place.name}</span>
-        <span className="block truncate text-xs text-zinc-500">
+        <span className="block truncate text-sm text-zinc-900 dark:text-zinc-50">{place.name}</span>
+        <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
           {category?.label}
           {place.address && <> · {place.address}</>}
         </span>
@@ -292,7 +292,7 @@ function SlashHint() {
   return (
     <kbd
       aria-hidden="true"
-      className="pointer-events-none absolute top-1/2 right-3 hidden size-5 -translate-y-1/2 items-center justify-center rounded-md border border-zinc-300 bg-white font-sans text-xs text-zinc-400 md:flex"
+      className="pointer-events-none absolute top-1/2 right-3 hidden size-5 -translate-y-1/2 items-center justify-center rounded-md border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 font-sans text-xs text-zinc-400 dark:text-zinc-500 md:flex"
     >
       /
     </kbd>
@@ -305,14 +305,14 @@ export function SearchBarFallback({ className = "" }: { className?: string }) {
     <div className={`relative ${className}`}>
       <Icon
         name="search"
-        className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-zinc-400"
+        className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-zinc-400 dark:text-zinc-500"
       />
       <input
         type="search"
         disabled
         aria-label="Search places, localities and categories"
         placeholder="Search Bengaluru"
-        className="h-11 w-full rounded-full border border-transparent bg-white pr-4 pl-10 text-[15px] shadow-float placeholder:text-zinc-400 md:h-10 md:rounded-xl md:bg-zinc-100 md:shadow-none"
+        className="h-11 w-full rounded-full border border-transparent bg-white dark:bg-zinc-900 pr-4 pl-10 text-[15px] shadow-float placeholder:text-zinc-400 dark:placeholder:text-zinc-500 md:h-10 md:rounded-xl md:bg-zinc-100 dark:md:bg-zinc-800 md:shadow-none"
       />
     </div>
   );

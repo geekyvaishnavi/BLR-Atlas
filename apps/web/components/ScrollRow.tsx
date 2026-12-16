@@ -84,7 +84,7 @@ function ArrowButton({ direction, onClick }: { direction: 1 | -1; onClick: () =>
       tabIndex={-1}
       aria-hidden="true"
       onClick={onClick}
-      className={`absolute top-1/2 hidden size-8 -translate-y-1/2 items-center justify-center rounded-full bg-white text-zinc-600 shadow-float hover:text-zinc-900 md:flex ${
+      className={`absolute top-1/2 hidden size-8 -translate-y-1/2 items-center justify-center rounded-full bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 shadow-float hover:bg-zinc-50 hover:text-zinc-900 dark:ring-1 dark:ring-white/10 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 md:flex ${
         direction === 1 ? "right-0" : "left-0"
       }`}
     >

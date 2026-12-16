@@ -13,12 +13,12 @@ export const metadata: Metadata = {
 /** PRODUCT.md §4: be transparent about data sources and freshness. */
 export default function AboutPage() {
   return (
-    <div className="min-h-dvh bg-zinc-50 text-zinc-900">
+    <div className="min-h-dvh bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
       <PageHeader />
-      <main className="mx-auto max-w-3xl space-y-10 px-4 py-8">
+      <main className="motion-safe:animate-fade-up mx-auto max-w-3xl space-y-10 px-4 py-8">
         <div className="space-y-2">
           <h1 className="text-2xl font-semibold tracking-tight">About the data</h1>
-          <p className="text-zinc-700">
+          <p className="text-zinc-700 dark:text-zinc-300">
             BLR Atlas is a map of places in Bengaluru built only from open data. Every place keeps a link to
             where it came from, and nothing is filled in by guesswork: if the source doesn&apos;t say whether a
             café has Wi-Fi, we don&apos;t say either.
@@ -27,14 +27,14 @@ export default function AboutPage() {
 
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Sources</h2>
-          <Suspense fallback={<div aria-hidden="true" className="h-28 animate-pulse rounded-xl bg-zinc-200" />}>
+          <Suspense fallback={<div aria-hidden="true" className="h-28 animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-700" />}>
             <SourceList />
           </Suspense>
         </section>
 
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Map tiles</h2>
-          <p className="text-zinc-700">
+          <p className="text-zinc-700 dark:text-zinc-300">
             The base map is served by{" "}
             <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer" className={linkClass}>
               OpenFreeMap
@@ -45,7 +45,7 @@ export default function AboutPage() {
             </a>{" "}
             schema, drawn from OpenStreetMap data. Their credits are shown on every map.
           </p>
-          <p className="text-zinc-700">
+          <p className="text-zinc-700 dark:text-zinc-300">
             The shape of the land comes from{" "}
             <a
               href="https://registry.opendata.aws/terrain-tiles/"
@@ -66,7 +66,7 @@ export default function AboutPage() {
 
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Photos</h2>
-          <p className="text-zinc-700">
+          <p className="text-zinc-700 dark:text-zinc-300">
             Photos come from{" "}
             <a href="https://commons.wikimedia.org" target="_blank" rel="noopener noreferrer" className={linkClass}>
               Wikimedia Commons
@@ -86,7 +86,7 @@ export default function AboutPage() {
 
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Descriptions from Wikipedia</h2>
-          <p className="text-zinc-700">
+          <p className="text-zinc-700 dark:text-zinc-300">
             Some well-known places show the opening of their English{" "}
             <a href="https://en.wikipedia.org" target="_blank" rel="noopener noreferrer" className={linkClass}>
               Wikipedia
@@ -100,7 +100,7 @@ export default function AboutPage() {
 
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Neighbourhoods</h2>
-          <p className="text-zinc-700">
+          <p className="text-zinc-700 dark:text-zinc-300">
             OpenStreetMap has a complete outline for only one of our neighbourhoods, HSR Layout. The others
             are drawn as a circle around the neighbourhood&apos;s point in OpenStreetMap, and are marked as
             approximate wherever they appear. Each neighbourhood page links to the OpenStreetMap element its
@@ -114,7 +114,7 @@ export default function AboutPage() {
 
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">How we treat the data</h2>
-          <ul className="list-disc space-y-1.5 pl-5 text-zinc-700">
+          <ul className="list-disc space-y-1.5 pl-5 text-zinc-700 dark:text-zinc-300">
             <li>Fields a source doesn&apos;t have are left out, never shown as &ldquo;N/A&rdquo; or estimated.</li>
             <li>
               Amenities such as outdoor seating or wheelchair access are shown as OpenStreetMap records them. We
@@ -136,7 +136,7 @@ export default function AboutPage() {
           </ul>
         </section>
 
-        <footer className="border-t border-zinc-200 pt-4 text-sm text-zinc-600">
+        <footer className="border-t border-zinc-200 dark:border-zinc-800 pt-4 text-sm text-zinc-600 dark:text-zinc-400">
           Place and map data{" "}
           <a
             href="https://www.openstreetmap.org/copyright"
@@ -168,23 +168,23 @@ async function SourceList() {
     sources = await fetchSources();
   } catch (error) {
     if (error instanceof ApiError) {
-      return <p className="text-zinc-600">{error.message} Import dates will show here once it&apos;s back.</p>;
+      return <p className="text-zinc-600 dark:text-zinc-400">{error.message} Import dates will show here once it&apos;s back.</p>;
     }
     throw error;
   }
-  if (sources.length === 0) return <p className="text-zinc-600">No data has been imported yet.</p>;
+  if (sources.length === 0) return <p className="text-zinc-600 dark:text-zinc-400">No data has been imported yet.</p>;
 
   return (
     <ul className="space-y-3">
       {sources.map((s) => {
         const info = sourceInfo(s.source);
         return (
-          <li key={`${s.source}-${s.licence}`} className="rounded-xl bg-white p-4 ring-1 ring-zinc-200">
+          <li key={`${s.source}-${s.licence}`} className="rounded-xl bg-white dark:bg-zinc-900 p-4 ring-1 ring-zinc-200 dark:ring-zinc-800">
             <p className="font-medium">{info.name}</p>
             <dl className="mt-2 grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1 text-sm">
-              <dt className="text-zinc-500">Places</dt>
+              <dt className="text-zinc-500 dark:text-zinc-400">Places</dt>
               <dd className="tabular-nums">{s.place_count.toLocaleString("en-IN")}</dd>
-              <dt className="text-zinc-500">Licence</dt>
+              <dt className="text-zinc-500 dark:text-zinc-400">Licence</dt>
               <dd>
                 {info.licenceUrl ? (
                   <a href={info.licenceUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
@@ -194,7 +194,7 @@ async function SourceList() {
                   s.licence
                 )}
               </dd>
-              <dt className="text-zinc-500">Attribution</dt>
+              <dt className="text-zinc-500 dark:text-zinc-400">Attribution</dt>
               <dd>
                 {info.copyrightUrl ? (
                   <a href={info.copyrightUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
@@ -204,7 +204,7 @@ async function SourceList() {
                   s.attribution
                 )}
               </dd>
-              <dt className="text-zinc-500">Last imported</dt>
+              <dt className="text-zinc-500 dark:text-zinc-400">Last imported</dt>
               <dd>{s.last_import ? formatDate(s.last_import.imported_at) : "Not yet"}</dd>
             </dl>
           </li>
@@ -215,4 +215,4 @@ async function SourceList() {
 }
 
 const linkClass =
-  "rounded-sm underline decoration-zinc-300 underline-offset-2 hover:decoration-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none";
+  "rounded-sm underline decoration-zinc-300 dark:decoration-zinc-600 underline-offset-2 hover:decoration-zinc-900 dark:hover:decoration-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none";

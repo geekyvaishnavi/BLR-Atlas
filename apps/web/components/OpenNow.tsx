@@ -14,7 +14,7 @@ export default function OpenNow({ hours }: { hours: HoursInterval[] | null }) {
   if (!hours || minutes === null) return null;
   const status = openStatus(hours, minutes);
   return (
-    <span className={`block font-medium ${status.open ? "text-emerald-700" : "text-rose-700"}`}>
+    <span className={`block font-medium ${status.open ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
       {describeStatus(status, minutes)}
     </span>
   );

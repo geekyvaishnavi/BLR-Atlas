@@ -53,10 +53,14 @@ export default function ShareButton({ title, className = "" }: ShareButtonProps)
       onClick={share}
       aria-label={label}
       title={status === "idle" ? "Share" : label}
-      className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-sm font-medium text-zinc-800 ring-1 ring-zinc-200 transition-colors hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 focus-visible:outline-none ${className}`}
+      className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white dark:bg-zinc-900 px-3 text-sm font-medium text-zinc-800 dark:text-zinc-200 ring-1 ring-zinc-200 dark:ring-zinc-800 transition active:scale-[0.97] hover:bg-zinc-50 dark:hover:bg-zinc-800/60 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 focus-visible:outline-none ${className}`}
     >
-      <Icon name={status === "copied" ? "check" : "share"} className="size-4" />
-      {status === "copied" && <span>Copied</span>}
+      <Icon
+        key={status}
+        name={status === "copied" ? "check" : "share"}
+        className={`size-4 ${status === "copied" ? "motion-safe:animate-pop" : ""}`}
+      />
+      {status === "copied" && <span className="motion-safe:animate-fade-up">Copied</span>}
       {/* Announce the outcome; the label change alone isn't read out. */}
       <span role="status" className="sr-only">
         {status === "copied" ? "Link copied" : status === "failed" ? "Couldn't copy the link" : ""}

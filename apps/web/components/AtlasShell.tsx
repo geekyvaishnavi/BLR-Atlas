@@ -30,19 +30,19 @@ export default function AtlasShell() {
   const closeFilters = useCallback(() => setFiltersOpen(false), []);
 
   return (
-    <div className="relative h-dvh overflow-hidden bg-zinc-100 text-zinc-900">
-      <Suspense fallback={<main className="absolute inset-0 bg-zinc-100" />}>
+    <div className="relative h-dvh overflow-hidden bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
+      <Suspense fallback={<main className="absolute inset-0 bg-zinc-100 dark:bg-zinc-950" />}>
         <PlacesMap focus={mapFocus} onFocusMap={setMapFocus} />
       </Suspense>
 
       {/* Mobile: the search. Desktop: the left column of cards. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-3 md:right-auto md:bottom-0 md:flex md:w-[24rem] md:flex-col md:gap-3">
-        <header className="pointer-events-auto flex shrink-0 flex-col md:gap-3 md:rounded-2xl md:bg-white md:p-3 md:shadow-float md:ring-1 md:ring-black/5">
+        <header className="pointer-events-auto flex shrink-0 flex-col motion-safe:animate-card-in md:gap-3 md:rounded-2xl md:bg-white dark:md:bg-zinc-900 md:p-3 md:shadow-float md:ring-1 md:ring-black/5 dark:md:ring-white/10">
           <div className="hidden items-center justify-between gap-2 md:flex">
             <Link
               href="/"
               aria-label="BLR Atlas home"
-              className="rounded-lg px-1 pt-0.5 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none"
+              className="rounded-lg px-1 pt-0.5 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none"
             >
               <Logo />
             </Link>
@@ -68,13 +68,13 @@ export default function AtlasShell() {
       </div>
 
       {/* Filters stays pinned; the categories scroll beside it. */}
-      <div className="absolute inset-x-0 top-16 z-10 flex items-center gap-2 px-3 md:top-3 md:right-3 md:left-[24rem] md:px-0">
+      <div className="absolute inset-x-0 top-16 z-10 flex items-center gap-2 px-3 motion-safe:animate-card-in motion-safe:[animation-delay:80ms] motion-safe:[animation-fill-mode:both] md:top-3 md:right-3 md:left-[24rem] md:px-0">
         <FiltersButton
           open={filtersOpen}
           onClick={() => setFiltersOpen((o) => !o)}
           controls={FILTER_CARD_ID}
         />
-        <span aria-hidden="true" className="h-6 w-px shrink-0 bg-zinc-300" />
+        <span aria-hidden="true" className="h-6 w-px shrink-0 bg-zinc-300 dark:bg-zinc-600" />
         <Suspense fallback={<CategoryChipList selected={[]} className="min-w-0 flex-1" />}>
           <CategoryChips className="min-w-0 flex-1" />
         </Suspense>
@@ -91,4 +91,4 @@ export default function AtlasShell() {
 
 const FILTER_CARD_ID = "filters-card";
 const NAV_LINK_CLASS =
-  "rounded-md px-2 py-1 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none";
+  "rounded-md px-2 py-1 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-50 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 focus-visible:outline-none";

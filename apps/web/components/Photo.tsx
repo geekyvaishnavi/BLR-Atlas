@@ -15,7 +15,7 @@ type PhotoProps = {
 };
 
 const CREDIT_LINK =
-  "underline decoration-zinc-300 underline-offset-2 hover:text-zinc-700 hover:decoration-zinc-500";
+  "underline decoration-zinc-300 dark:decoration-zinc-600 underline-offset-2 hover:text-zinc-700 dark:hover:text-zinc-300 hover:decoration-zinc-500 dark:hover:decoration-zinc-400";
 
 /**
  * A photo with its credit underneath: author, licence (linked) and a link to
@@ -32,7 +32,7 @@ export default function Photo({
 }: PhotoProps) {
   return (
     <figure className={className}>
-      <div className={`relative overflow-hidden rounded-xl bg-zinc-100 ring-1 ring-black/5 ${aspectClassName}`}>
+      <div className={`relative overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-800 ring-1 ring-black/5 dark:ring-white/10 ${aspectClassName}`}>
         {/* Third-party host with its own licence; served as-is, no Next.js optimisation. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -46,7 +46,7 @@ export default function Photo({
         />
         {children}
       </div>
-      <figcaption className="mt-1.5 text-[11px] leading-snug text-zinc-500">
+      <figcaption className="mt-1.5 text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
         Photo: {image.attribution} ·{" "}
         {image.licence_url ? (
           <a href={image.licence_url} target="_blank" rel="noopener noreferrer license" className={CREDIT_LINK}>

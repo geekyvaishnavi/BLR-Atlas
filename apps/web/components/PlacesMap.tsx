@@ -223,7 +223,7 @@ export default function PlacesMap({ focus = null, onFocusMap }: PlacesMapProps) 
         />
         {notice && (
           <div role="alert" className="absolute inset-x-0 bottom-24 z-10 flex justify-center px-4">
-            <p className="max-w-[calc(100vw-2rem)] rounded-2xl bg-zinc-900 px-4 py-2 text-sm text-white shadow-float">
+            <p className="max-w-[calc(100vw-2rem)] rounded-2xl motion-safe:animate-rise-in bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm text-white dark:text-zinc-900 shadow-float">
               {notice}
             </p>
           </div>
