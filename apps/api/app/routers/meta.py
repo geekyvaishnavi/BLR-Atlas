@@ -15,15 +15,26 @@ from app.schemas import AvailableFilters, CuisineOption, FilterOption, ImportInf
 router = APIRouter(prefix="/meta", tags=["meta"])
 
 
-def _count_places(session: Session, categories: list[str], amenity: str, values) -> int:
-    return session.scalar(
-        select(func.count(func.distinct(Place.id)))
-        .join(PlaceAmenity, PlaceAmenity.place_id == Place.id)
-        .where(
+def _count_places(session: Session, checks: list[tuple[list[str], str, tuple[str, ...]]]):
+    """Places matching each (categories, amenity, values), all in one query.
+
+    One round-trip instead of one per filter: the hosted database is far
+    enough away that each trip costs noticeable time.
+    """
+    if not checks:
+        return []
+    counts = [
+        func.count(func.distinct(Place.id)).filter(
             Place.category.in_(categories),
             PlaceAmenity.amenity == amenity,
             PlaceAmenity.value.in_(values),
         )
+        for categories, amenity, values in checks
+    ]
+    return list(
+        session.execute(
+            select(*counts).select_from(Place).join(PlaceAmenity, PlaceAmenity.place_id == Place.id)
+        ).one()
     )
 
 
@@ -41,12 +52,15 @@ def available_filters(
     """
     selected = csv_list(categories, name="categories", allowed=CATEGORY_IDS) or list(CATEGORY_IDS)
 
-    filters = []
+    offered = []
     for f in AMENITY_FILTERS:
         applicable = [c for c in selected if c in f.categories]
-        if not applicable:
-            continue
-        count = _count_places(session, applicable, f.amenity, f.values)
+        if applicable:
+            offered.append((f, applicable))
+    counts = _count_places(session, [(a, f.amenity, f.values) for f, a in offered])
+
+    filters = []
+    for (f, applicable), count in zip(offered, counts, strict=True):
         if count:
             filters.append(
                 FilterOption(key=f.key, label=f.label, categories=applicable, count=count)

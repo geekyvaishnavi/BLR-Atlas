@@ -29,8 +29,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# /places for the whole city is ~1.5 MB of JSON; gzip makes it ~7x smaller.
-app.add_middleware(GZipMiddleware, minimum_size=1000)
+# /places for the whole city is ~1.9 MB of JSON; gzip makes it ~7x smaller.
+# Level 6 is half the CPU of the default 9 for a response ~3% larger.
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 
 
 @app.get("/health", tags=["meta"])

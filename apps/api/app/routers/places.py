@@ -4,9 +4,10 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from geoalchemy2 import Geography
 from sqlalchemy import and_, cast, exists, func, select, true
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload
 
 from app.catalog import CATEGORY_LABELS, CUISINE_AMENITY, FILTERS_BY_KEY
 from app.db import get_session
@@ -72,7 +73,7 @@ def list_places(
         ),
     ] = False,
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
-) -> PlaceFeatureCollection:
+) -> Response:
     """Places as GeoJSON points with minimal properties, for the map."""
     conditions = []
     if bbox is not None:
@@ -113,7 +114,7 @@ def list_places(
     else:
         rows = session.execute(query.order_by(Place.id).limit(limit + 1)).all()
     truncated = len(rows) > limit
-    return PlaceFeatureCollection(
+    collection = PlaceFeatureCollection(
         features=[
             PlaceFeature(
                 id=row.id,
@@ -124,20 +125,26 @@ def list_places(
         ],
         truncated=truncated,
     )
+    # Already a valid PlaceFeatureCollection: sent as is, so FastAPI doesn't
+    # validate all of the city's places a second time (slow on a small server).
+    return Response(collection.model_dump_json(), media_type="application/json")
 
 
 @router.get("/{place_id}", response_model=PlaceDetail)
 def get_place(place_id: int, session: Annotated[Session, Depends(get_session)]) -> PlaceDetail:
     """Everything we know about one place, with its source and attribution."""
-    place = session.scalar(
+    # One query with joins rather than one per relation: each round-trip to the
+    # hosted database costs noticeable time. A place has only a few amenities
+    # and photos, so the joined rows stay small.
+    place = session.scalars(
         select(Place)
         .where(Place.id == place_id)
         .options(
-            selectinload(Place.amenities),
-            selectinload(Place.images),
-            selectinload(Place.summary),
+            joinedload(Place.amenities),
+            joinedload(Place.images),
+            joinedload(Place.summary),
         )
-    )
+    ).unique().one_or_none()
     if place is None:
         raise HTTPException(404, "Place not found")
     return PlaceDetail(
