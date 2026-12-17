@@ -251,3 +251,12 @@ def test_near_radius_filter(client, fixture_places):
 )
 def test_near_radius_validation(client, params):
     assert client.get("/places", params=params).status_code == 422
+
+
+def test_list_is_cached_except_open_now(client, fixture_places):
+    first = client.get("/places", params={"limit": 25000})
+    second = client.get("/places", params={"limit": 25000})
+    assert second.content == first.content
+    assert "max-age" in second.headers["cache-control"]
+    open_now = client.get("/places", params={"limit": 25000, "open_now": "true"})
+    assert "cache-control" not in open_now.headers

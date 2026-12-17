@@ -1,5 +1,6 @@
 """Map points and place details."""
 
+import time
 from datetime import datetime
 from typing import Annotated
 
@@ -32,6 +33,28 @@ DEFAULT_LIMIT = 2000
 # the map never silently drops places when zoomed out.
 MAX_LIMIT = 25000
 MAX_RADIUS_M = 50_000
+
+# Finished /places responses, by their parameters. The data only changes when
+# it's re-imported, and building the whole city's points takes seconds on a
+# small server, so a repeat request is answered from here. "Open now" changes
+# with the clock and is never cached. A re-import shows up within CACHE_SECONDS.
+CACHE_SECONDS = 600
+_CACHE_MAX_ENTRIES = 256
+_cache: dict[tuple, tuple[float, bytes]] = {}
+CACHE_HEADERS = {"Cache-Control": f"public, max-age={CACHE_SECONDS}"}
+
+
+def _cached(key: tuple) -> bytes | None:
+    hit = _cache.get(key)
+    if hit is None or time.monotonic() - hit[0] > CACHE_SECONDS:
+        return None
+    return hit[1]
+
+
+def _store(key: tuple, body: bytes) -> None:
+    if len(_cache) >= _CACHE_MAX_ENTRIES:
+        _cache.clear()
+    _cache[key] = (time.monotonic(), body)
 
 
 def _has_amenity(amenity: str, values: tuple[str, ...] | list[str]):
@@ -75,6 +98,9 @@ def list_places(
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
 ) -> Response:
     """Places as GeoJSON points with minimal properties, for the map."""
+    key = (bbox, categories, locality, amenities, cuisine, near, radius, limit)
+    if not open_now and (body := _cached(key)) is not None:
+        return Response(body, media_type="application/json", headers=CACHE_HEADERS)
     conditions = []
     if bbox is not None:
         box = parse_bbox(bbox)
@@ -127,7 +153,11 @@ def list_places(
     )
     # Already a valid PlaceFeatureCollection: sent as is, so FastAPI doesn't
     # validate all of the city's places a second time (slow on a small server).
-    return Response(collection.model_dump_json(), media_type="application/json")
+    body = collection.model_dump_json().encode()
+    if open_now:
+        return Response(body, media_type="application/json")
+    _store(key, body)
+    return Response(body, media_type="application/json", headers=CACHE_HEADERS)
 
 
 @router.get("/{place_id}", response_model=PlaceDetail)

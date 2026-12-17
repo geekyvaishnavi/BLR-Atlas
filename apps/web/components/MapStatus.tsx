@@ -11,8 +11,8 @@ type MapStatusProps = {
 };
 
 /**
- * One small message over the map: loading, error (with retry), nothing in
- * view, or more places than were drawn. Announced politely to screen readers.
+ * One small message over the map: loading, error (with retry), nothing to
+ * show, or more places than were drawn. Announced politely to screen readers.
  */
 export default function MapStatus({ state, filtering = false, onRetry, className = "" }: MapStatusProps) {
   let content: React.ReactNode = null;
@@ -41,10 +41,10 @@ export default function MapStatus({ state, filtering = false, onRetry, className
     );
   } else if (state.status === "success" && state.data.features.length === 0) {
     content = filtering
-      ? "Nothing here matches your categories and filters. Try zooming out or loosening them."
-      : "No places here. Try zooming out.";
+      ? "Nothing matches your categories and filters. Try loosening them."
+      : "No places to show.";
   } else if (state.status === "success" && state.data.truncated) {
-    content = `Showing the first ${state.data.features.length.toLocaleString()} places. Zoom in to see all.`;
+    content = `Showing the first ${state.data.features.length.toLocaleString()} places.`;
   }
 
   return (

@@ -13,9 +13,9 @@ export type PlacesState =
   | { status: "error"; data: PlaceFeatureCollection | null; message: string };
 
 /**
- * Places for the current map view, categories and filters. Requests are
- * debounced and the previous one is aborted, so fast panning only fetches
- * where you stop. While loading or after an error, the last good data stays.
+ * Places for the given area, categories and filters. Requests are debounced
+ * and the previous one is aborted, so quick filter changes only fetch the
+ * last one. While loading or after an error, the last good data stays.
  */
 export function usePlaces(
   bbox: BBox | null,

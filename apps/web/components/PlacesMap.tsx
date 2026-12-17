@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import type { BBox } from "@/lib/api/client";
 import type { MapFocus } from "@/lib/map-focus";
 import type { SelectedPoint } from "@/lib/map-layers";
+import { BENGALURU_BBOX } from "@/lib/map-config";
 import { MAP_PARAM, formatMapView, parseMapView, type MapViewState } from "@/lib/map-view";
 import { replaceSearchParams } from "@/lib/url-state";
 import { useAvailableFilters } from "@/lib/use-available-filters";
@@ -134,7 +135,9 @@ export default function PlacesMap({ focus = null, onFocusMap }: PlacesMapProps) 
   const minutes = useClockMinutes();
   const openNowRefresh = applied.openNow && minutes !== null ? Math.floor(minutes / 5) : null;
   const trees = useTrees(view?.bbox ?? null, view?.centre.zoom ?? null);
-  const places = usePlaces(view?.bbox ?? null, {
+  // The whole city at once (about 11k points, ~270 KB gzipped), not just the
+  // view: panning and zooming then need no request, only changing filters does.
+  const places = usePlaces(BENGALURU_BBOX, {
     categories,
     amenities: applied.amenities,
     cuisines: applied.cuisines,
