@@ -4,9 +4,10 @@ import time
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from geoalchemy2 import Geography
+from pydantic_core import to_json
 from sqlalchemy import and_, cast, exists, func, select, true
 from sqlalchemy.orm import Session, joinedload
 
@@ -16,15 +17,8 @@ from app.images import image_out
 from app.models import CATEGORY_IDS, Locality, Place, PlaceAmenity, PlaceSummary
 from app.opening_hours import is_open, now, parse
 from app.params import csv_list, parse_bbox, parse_point
-from app.schemas import (
-    HoursInterval,
-    PlaceDetail,
-    PlaceFeature,
-    PlaceFeatureCollection,
-    PlaceFeatureProperties,
-    PointGeometry,
-    Summary,
-)
+from app.responses import JSON, Body, point
+from app.schemas import HoursInterval, PlaceDetail, PlaceFeatureCollection, Summary
 
 router = APIRouter(prefix="/places", tags=["places"])
 
@@ -40,18 +34,18 @@ MAX_RADIUS_M = 50_000
 # with the clock and is never cached. A re-import shows up within CACHE_SECONDS.
 CACHE_SECONDS = 600
 _CACHE_MAX_ENTRIES = 256
-_cache: dict[tuple, tuple[float, bytes]] = {}
+_cache: dict[tuple, tuple[float, Body]] = {}
 CACHE_HEADERS = {"Cache-Control": f"public, max-age={CACHE_SECONDS}"}
 
 
-def _cached(key: tuple) -> bytes | None:
+def _cached(key: tuple) -> Body | None:
     hit = _cache.get(key)
     if hit is None or time.monotonic() - hit[0] > CACHE_SECONDS:
         return None
     return hit[1]
 
 
-def _store(key: tuple, body: bytes) -> None:
+def _store(key: tuple, body: Body) -> None:
     if len(_cache) >= _CACHE_MAX_ENTRIES:
         _cache.clear()
     _cache[key] = (time.monotonic(), body)
@@ -67,6 +61,7 @@ def _has_amenity(amenity: str, values: tuple[str, ...] | list[str]):
 
 @router.get("", response_model=PlaceFeatureCollection)
 def list_places(
+    request: Request,
     session: Annotated[Session, Depends(get_session)],
     at: Annotated[datetime, Depends(now)],
     bbox: Annotated[
@@ -99,13 +94,15 @@ def list_places(
 ) -> Response:
     """Places as GeoJSON points with minimal properties, for the map."""
     key = (bbox, categories, locality, amenities, cuisine, near, radius, limit)
-    if not open_now and (body := _cached(key)) is not None:
-        return Response(body, media_type="application/json", headers=CACHE_HEADERS)
+    if not open_now and (cached := _cached(key)) is not None:
+        return cached.response(request, CACHE_HEADERS)
     conditions = []
     if bbox is not None:
+        # Plain comparisons on the columns location_geometry is computed from:
+        # the same places as ST_Intersects on the geography, many times faster.
         box = parse_bbox(bbox)
-        envelope = func.ST_MakeEnvelope(box.west, box.south, box.east, box.north, 4326)
-        conditions.append(func.ST_Intersects(Place.location_geometry, cast(envelope, Geography)))
+        conditions.append(Place.longitude.between(box.west, box.east))
+        conditions.append(Place.latitude.between(box.south, box.north))
     if category_ids := csv_list(categories, name="categories", allowed=CATEGORY_IDS):
         conditions.append(Place.category.in_(category_ids))
     if locality is not None:
@@ -139,25 +136,27 @@ def list_places(
         ][: limit + 1]
     else:
         rows = session.execute(query.order_by(Place.id).limit(limit + 1)).all()
-    truncated = len(rows) > limit
-    collection = PlaceFeatureCollection(
-        features=[
-            PlaceFeature(
-                id=row.id,
-                geometry=PointGeometry(coordinates=(row.longitude, row.latitude)),
-                properties=PlaceFeatureProperties(id=row.id, name=row.name, category=row.category),
-            )
-            for row in rows[:limit]
-        ],
-        truncated=truncated,
+    # A PlaceFeatureCollection, built as plain data (app/responses.py).
+    raw = to_json(
+        {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "id": row.id,
+                    "geometry": point(row.longitude, row.latitude),
+                    "properties": {"id": row.id, "name": row.name, "category": row.category},
+                }
+                for row in rows[:limit]
+            ],
+            "truncated": len(rows) > limit,
+        }
     )
-    # Already a valid PlaceFeatureCollection: sent as is, so FastAPI doesn't
-    # validate all of the city's places a second time (slow on a small server).
-    body = collection.model_dump_json().encode()
     if open_now:
-        return Response(body, media_type="application/json")
+        return Response(raw, media_type=JSON)
+    body = Body(raw)
     _store(key, body)
-    return Response(body, media_type="application/json", headers=CACHE_HEADERS)
+    return body.response(request, CACHE_HEADERS)
 
 
 @router.get("/{place_id}", response_model=PlaceDetail)

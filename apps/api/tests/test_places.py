@@ -3,6 +3,7 @@
 import pytest
 
 from app.catalog import FILTERS_BY_KEY
+from app.schemas import PlaceFeatureCollection
 
 pytestmark = pytest.mark.usefixtures("database")
 
@@ -36,6 +37,8 @@ def test_returns_geojson_for_all_places(client, fixture_places):
     assert feature["geometry"]["type"] == "Point"
     assert set(feature["properties"]) == {"id", "name", "category"}
     assert feature["id"] == feature["properties"]["id"]
+    # Built as plain data for speed, so check it is still the documented shape.
+    assert PlaceFeatureCollection.model_validate(body).model_dump(mode="json") == body
 
 
 def test_coordinates_are_lng_lat(client, fixture_places):
@@ -260,3 +263,13 @@ def test_list_is_cached_except_open_now(client, fixture_places):
     assert "max-age" in second.headers["cache-control"]
     open_now = client.get("/places", params={"limit": 25000, "open_now": "true"})
     assert "cache-control" not in open_now.headers
+
+
+def test_cached_list_is_sent_gzipped_or_plain(client):
+    params = {"limit": 25000}
+    gzipped = client.get("/places", params=params, headers={"Accept-Encoding": "gzip"})
+    assert gzipped.headers["content-encoding"] == "gzip"
+    assert "Accept-Encoding" in gzipped.headers["vary"]
+    plain = client.get("/places", params=params, headers={"Accept-Encoding": "identity"})
+    assert "content-encoding" not in plain.headers
+    assert plain.content == gzipped.content  # httpx has already decompressed it

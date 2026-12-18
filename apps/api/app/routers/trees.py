@@ -3,14 +3,16 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from geoalchemy2 import Geography
-from sqlalchemy import cast, func, select
+from fastapi.responses import Response
+from pydantic_core import to_json
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.models import Tree
 from app.params import parse_bbox
-from app.schemas import PointGeometry, TreeFeature, TreeFeatureCollection, TreeProperties
+from app.responses import JSON, point
+from app.schemas import TreeFeatureCollection
 
 router = APIRouter(prefix="/trees", tags=["trees"])
 
@@ -25,10 +27,11 @@ def list_trees(
         str, Query(description="west,south,east,north", examples=["77.59,12.97,77.61,12.98"])
     ],
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
-) -> TreeFeatureCollection:
+) -> Response:
     """Trees in the box, as points with their height, crown width and form where OSM has them."""
     box = parse_bbox(bbox)
-    envelope = func.ST_MakeEnvelope(box.west, box.south, box.east, box.north, 4326)
+    # Plain comparisons on the columns location_geometry is computed from:
+    # the same trees as ST_Intersects on the geography, many times faster.
     rows = session.execute(
         select(
             Tree.id,
@@ -38,20 +41,34 @@ def list_trees(
             Tree.crown_diameter_m,
             Tree.form,
         )
-        .where(func.ST_Intersects(Tree.location_geometry, cast(envelope, Geography)))
+        .where(
+            Tree.longitude.between(box.west, box.east),
+            Tree.latitude.between(box.south, box.north),
+        )
         .order_by(Tree.id)
         .limit(limit + 1)
     ).all()
-    return TreeFeatureCollection(
-        features=[
-            TreeFeature(
-                id=row.id,
-                geometry=PointGeometry(coordinates=(row.longitude, row.latitude)),
-                properties=TreeProperties(
-                    height_m=row.height_m, crown_diameter_m=row.crown_diameter_m, form=row.form
-                ),
-            )
-            for row in rows[:limit]
-        ],
-        truncated=len(rows) > limit,
+    defaults = TreeFeatureCollection.model_fields
+    # A TreeFeatureCollection, built as plain data (app/responses.py).
+    body = to_json(
+        {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "id": row.id,
+                    "geometry": point(row.longitude, row.latitude),
+                    "properties": {
+                        "height_m": row.height_m,
+                        "crown_diameter_m": row.crown_diameter_m,
+                        "form": row.form,
+                    },
+                }
+                for row in rows[:limit]
+            ],
+            "truncated": len(rows) > limit,
+            "licence": defaults["licence"].default,
+            "attribution": defaults["attribution"].default,
+        }
     )
+    return Response(body, media_type=JSON)

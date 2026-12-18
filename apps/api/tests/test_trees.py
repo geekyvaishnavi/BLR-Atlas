@@ -1,5 +1,7 @@
 """GET /trees: OSM trees in a box, for the 3D map."""
 
+from app.schemas import TreeFeatureCollection
+
 ALL = "77.3,12.65,77.85,13.25"
 ROYAL_PALM_AREA = "77.593,12.980,77.595,12.982"  # around node/11854384391
 
@@ -29,3 +31,10 @@ def test_limit_truncates(client):
 def test_bbox_is_required_and_checked(client):
     assert client.get("/trees").status_code == 422
     assert client.get("/trees", params={"bbox": "1,2,3"}).status_code == 422
+
+
+def test_response_is_the_documented_shape(client):
+    # Built as plain data for speed, so check it is still the documented shape.
+    body = client.get("/trees", params={"bbox": ALL}).json()
+    assert body["features"]
+    assert TreeFeatureCollection.model_validate(body).model_dump(mode="json") == body
